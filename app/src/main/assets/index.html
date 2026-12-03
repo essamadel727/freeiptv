@@ -1,0 +1,1456 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>IPTV Player v7 (Mobile)</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.17/hls.min.js"></script>
+<style>
+:root{--bg:#0f1115;--card:#1a1d24;--card2:#232834;--fg:#eceff4;--mut:#9aa3b2;--acc:#6c8cff;--err:#ff6b6b;--ok:#4cd08a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{width:100%;background:var(--card2);border:1px solid #333a49;border-radius:10px;padding:10px 12px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--acc)}
+.ltr{direction:ltr;text-align:left}
+button{background:var(--card2);border:1px solid #333a49;border-radius:10px;padding:10px 14px;cursor:pointer}
+button:hover{border-color:var(--acc)}
+button.pri{background:var(--acc);border-color:var(--acc);color:#0b1020;font-weight:700}
+button:disabled{opacity:.5;cursor:default}
+.wrap{max-width:820px;margin:0 auto;padding:12px}
+header{display:flex;align-items:center;gap:8px;padding:12px;max-width:820px;margin:0 auto}
+header h1{font-size:18px;margin:0;flex:1}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1}.row>button{flex:0 0 auto}
+.tabs{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto}
+.tabs button{flex:1;white-space:nowrap}
+.tabs button.on{background:var(--acc);color:#0b1020;border-color:var(--acc);font-weight:700}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px}
+.chips button{white-space:nowrap;padding:6px 12px;border-radius:20px;font-size:13px}
+.chips button.on{background:var(--acc);color:#0b1020;border-color:var(--acc)}
+.item{display:flex;gap:10px;align-items:center;padding:8px;border-radius:10px;cursor:pointer}
+.item:hover{background:var(--card2)}
+.item img,.item .ph{width:42px;height:42px;object-fit:contain;border-radius:8px;background:#0003;flex:0 0 42px;display:flex;align-items:center;justify-content:center}
+.item .t{flex:1;min-width:0}.item .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.item .t small{color:var(--mut)}
+.msg{padding:10px 12px;border-radius:10px;margin:8px 0;font-size:14px;line-height:1.6}
+.msg.err{background:#ff6b6b22;color:#ffb3b3}.msg.ok{background:#4cd08a22;color:#9fe8c2}.msg.warn{background:#ffc85722;color:#ffe2a0}
+.hide{display:none!important}
+.modal{position:fixed;inset:0;background:#000a;display:flex;align-items:flex-end;justify-content:center;z-index:50}
+.modal>div{background:var(--card);width:100%;max-width:560px;max-height:80vh;overflow:auto;border-radius:16px 16px 0 0;padding:14px}
+/* ── Player ── */
+#player{position:fixed;inset:0;background:#000;z-index:100;direction:ltr;user-select:none;-webkit-user-select:none;touch-action:none}
+#player video{width:100%;height:100%;object-fit:contain;background:#000;display:block}
+#status{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;pointer-events:none;color:#fff;font-size:14px}
+.spin{width:44px;height:44px;border:4px solid #fff3;border-top-color:#fff;border-radius:50%;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+#hud{position:absolute;top:22%;left:50%;transform:translateX(-50%);background:#000a;padding:8px 16px;border-radius:20px;font-size:15px;opacity:0;transition:.15s;pointer-events:none;white-space:nowrap}
+#top,#bottom{position:absolute;left:0;right:0;padding:10px 12px;transition:opacity .2s;color:#fff}
+#top{top:0;padding-top:calc(10px + env(safe-area-inset-top));background:linear-gradient(#000c,transparent);display:flex;gap:10px;align-items:center}
+#bottom{bottom:0;padding-bottom:calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#000d)}
+#top .tt{flex:1;min-width:0}#top .tt b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#top .tt small{color:#cfd6e4;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.ctl{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;align-items:center}
+.ctl button,#top button{background:#fff1;border:1px solid transparent;color:#fff;padding:8px 11px;border-radius:50px;font-size:15px}
+.ctl button:hover,.ctl button:focus-visible,#top button:hover{background:#fff3;border-color:#ffc857}
+#seekrow{display:flex;gap:8px;align-items:center;font-size:12px;margin-bottom:4px}
+#seekrow input[type=range]{padding:0;border:0;background:none;accent-color:var(--acc)}
+.live{background:#e5484d;border-radius:4px;padding:1px 8px;font-weight:700;font-size:12px}
+#menu{position:absolute;right:12px;bottom:calc(120px + env(safe-area-inset-bottom));background:#1a1d24f2;border-radius:12px;padding:6px;min-width:190px;max-height:50vh;overflow:auto;z-index:5;color:#fff}
+#menu div{padding:9px 12px;border-radius:8px;cursor:pointer;font-size:14px;display:flex;gap:8px}
+#menu div:hover{background:#fff2}#menu .h{color:#9aa3b2;font-size:12px;cursor:default}#menu .h:hover{background:none}
+#perr{position:absolute;inset:0;background:#000d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;color:#fff}
+.hidectl #top,.hidectl #bottom{opacity:0;pointer-events:none}.hidectl{cursor:none}
+#bAspect,#bQual{display:none}
+#pop{position:absolute;right:12px;bottom:calc(120px + env(safe-area-inset-bottom));background:#1a1d24f5;border-radius:14px;padding:30px 10px 10px;min-width:230px;max-width:min(92vw,340px);max-height:58vh;overflow:auto;z-index:6;color:#fff}
+#pop h4{margin:10px 0 4px;color:#9aa3b2;font-size:12px;font-weight:600}
+#pop .g{display:flex;flex-wrap:wrap;gap:4px}
+#pop button{padding:6px 10px;font-size:13px;border-radius:8px;background:#fff1;color:#fff;border-color:transparent}
+#pop button.on{background:var(--acc);color:#0b1020;font-weight:700}
+#pop .x{position:absolute;top:4px;left:6px;padding:2px 9px;border-radius:50px}
+#pop .n{font-size:12px;color:#ffe2a0;margin-top:6px;line-height:1.5}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.tile{background:var(--card);border-radius:14px;padding:22px 10px;text-align:center;cursor:pointer;font-weight:700}
+.tile:hover{background:var(--card2)}
+#meter{color:#9fe8c2!important}
+.pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--pw),1fr));gap:10px}
+.item.pc{flex-direction:column;align-items:stretch;padding:0;background:var(--card);gap:0}
+.item.pc img,.item.pc .ph{width:100%;height:auto;aspect-ratio:2/3;object-fit:cover;border-radius:10px 10px 0 0;flex:none;font-size:34px}
+.item.pc .t{padding:6px 8px}.item.pc .t b{white-space:normal;font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.ov{position:fixed;inset:0;background:var(--bg);z-index:60;overflow:auto;padding:12px}
+.dw{display:flex;gap:18px;flex-wrap:wrap;max-width:1000px;margin:12px auto}
+.dw img,.dw .ph{width:min(300px,86vw);aspect-ratio:2/3;object-fit:cover;border-radius:14px;background:var(--card);display:flex;align-items:center;justify-content:center;font-size:60px}
+.dw .in{flex:1;min-width:260px}.dw h2{margin:0 0 6px}.dw p{line-height:1.9;color:#d5dbe7}
+.dw .bt{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.bar{height:6px;background:#333a49;border-radius:4px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--acc)}
+#sub{position:absolute;left:6%;right:6%;bottom:110px;text-align:center;font-size:22px;line-height:1.5;color:#fff;text-shadow:0 0 4px #000,0 0 4px #000,1px 1px 3px #000;pointer-events:none;white-space:pre-line;z-index:3}
+:root{--pw:120px}.pc .t b{font-size:12px}.ctl button{padding:7px 9px}</style>
+</head>
+<body>
+
+<!-- ═════════ Login ═════════ -->
+<div id="login">
+  <header><h1>📺 IPTV Web Player v7</h1><button id="btnSettings">⚙ إعدادات</button><button id="btnExit0" title="خروج">⏻</button></header>
+  <div class="wrap">
+    <div class="card">
+      <label style="margin-top:0">تجربة رابط مباشر (m3u8 / mp4)</label>
+      <div class="row">
+        <input id="directUrl" class="ltr" placeholder="https://.../stream.m3u8" inputmode="url" autocomplete="off">
+        <button id="btnSample" title="رابط تجريبي">🪄</button>
+        <button id="btnDirect" class="pri">▶ تشغيل</button>
+      </div>
+    </div>
+
+    <div class="tabs" id="loginTabs">
+      <button data-t="xtream" class="on">Xtream</button>
+      <button data-t="m3u">M3U</button>
+      <button data-t="stalker">Stalker</button>
+      <button data-t="saved">المحفوظة</button>
+    </div>
+
+    <div class="card" id="tab-xtream">
+      <label style="margin-top:0">اسم البروفايل (اختياري)</label><input id="xName">
+      <label>رابط السيرفر</label><input id="xUrl" class="ltr" placeholder="http://host:port" inputmode="url" autocomplete="off">
+      <label>اسم المستخدم</label><input id="xUser" class="ltr" autocomplete="off" autocapitalize="off">
+      <label>الباسورد</label><input id="xPass" class="ltr" type="password" autocomplete="off">
+      <div style="margin-top:14px"><button id="btnX" class="pri" style="width:100%">دخول وحفظ</button></div>
+    </div>
+
+    <div class="card hide" id="tab-m3u">
+      <label style="margin-top:0">اسم البروفايل (اختياري)</label><input id="mName">
+      <label>رابط قائمة M3U</label><input id="mUrl" class="ltr" placeholder="http://.../playlist.m3u" inputmode="url" autocomplete="off">
+      <label>أو اختار ملف من الجهاز</label><input id="mFile" type="file" accept=".m3u,.m3u8,.txt">
+      <div style="margin-top:14px"><button id="btnM" class="pri" style="width:100%">تحميل القائمة</button></div>
+    </div>
+
+    <div class="card hide" id="tab-stalker">
+      <div class="msg warn">Stalker/MAC مش بيشتغل من المتصفح: البوابة بتطلب هيدرز (Cookie: mac=…) والمتصفح بيمنع تعديلها. ده متاح في تطبيق Flutter (Android / Windows / macOS).</div>
+    </div>
+
+    <div class="card hide" id="tab-saved"><div id="savedList"></div></div>
+    <div id="loginMsg"></div>
+  </div>
+</div>
+
+<!-- ═════════ Browser ═════════ -->
+<div id="browser" class="hide">
+  <header><button id="btnBack" class="pri" title="خطوة واحدة للخلف" style="font-size:20px">↩</button><h1 id="bTitle"></h1><button id="btnInsp" title="تفاصيل السيرفر">🔍</button><button id="btnExit" title="خروج">⏻</button></header>
+  <div class="wrap">
+    <div class="tabs" id="kindTabs">
+      <button data-k="live" class="on">مباشر</button><button data-k="movie">أفلام</button><button data-k="series">مسلسلات</button>
+    </div>
+    <div class="chips" id="cats"></div>
+    <input id="search" placeholder="🔍 بحث" style="margin-bottom:8px">
+    <div id="bMsg"></div>
+    <div id="list"></div>
+  </div>
+</div>
+
+<!-- ═════════ Settings ═════════ -->
+<div id="settings" class="modal hide"><div>
+  <h3 style="margin-top:0">الإعدادات</h3>
+  <label>بروكسي CORS (اختياري)</label>
+  <input id="sProxy" class="ltr" placeholder="https://my-proxy.example/?url={url}">
+  <small style="color:var(--mut)">لو السيرفر مش بيسمح للمتصفح (CORS) بتحط هنا بروكسي بتاعك. استخدم <code>{url}</code> مكان الرابط.</small>
+  <label>الجودة الافتراضية</label>
+  <select id="sQuality">
+    <option value="auto">Auto</option><option value="dataSaver480">Data Saver 480p</option>
+    <option value="standard720">Standard 720p</option><option value="high1080">High 1080p</option>
+  </select>
+  <label><input type="checkbox" id="sDS" style="width:auto"> وضع توفير البيانات (حد أقصى 720p و 1.5Mbps، يفضّل HEVC)</label>
+  <label><input type="checkbox" id="sLast" style="width:auto"> فتح آخر سيرفر تلقائياً عند التشغيل</label>
+  <label><input type="checkbox" id="sFB" style="width:auto"> تحويل تلقائي للمشغل الاحتياطي</label>
+  <div class="row" style="margin-top:14px"><button id="sClose" class="pri">حفظ</button></div>
+</div></div>
+
+<div id="epModal" class="modal hide"><div id="epBox"></div></div>
+<div id="insp" class="modal hide"><div id="inspBox"></div></div>
+
+<!-- ═════════ Player ═════════ -->
+<div id="player" class="hide">
+  <video id="video" playsinline webkit-playsinline></video>
+  <div id="status"><div class="spin"></div><span id="statusTxt">جاري التشغيل…</span></div>
+  <div id="hud"></div>
+  <div id="top">
+    <button id="pBack" title="خطوة للخلف (Esc)" style="font-size:20px">↩</button>
+    <div class="tt"><b id="pTitle"></b><small id="pInfo"></small><small id="meter" style="cursor:pointer" title="اضغط للتصفير"></small></div><button id="pExit" title="إغلاق المشغّل">✕</button>
+  </div>
+  <div id="bottom">
+    <div id="seekrow">
+      <span id="tCur">0:00</span>
+      <input type="range" id="seek" min="0" max="1000" value="0" style="flex:1">
+      <span id="tDur">0:00</span>
+      <span id="liveBadge" class="live hide">LIVE</span>
+    </div>
+    <div class="ctl">
+      <button id="bPlay" title="تشغيل/إيقاف (Space)">⏯</button>
+      <button id="bBack10" title="-10s (←)">⏪</button>
+      <button id="bFwd10" title="+10s (→)">⏩</button>
+      <button id="bMute" title="كتم (M)">🔊</button>
+      <button id="bAudio" title="المسار الصوتي">🎧</button>
+      <button id="bSpeed" title="السرعة">⏱</button>
+      <button id="bAspect" title="أبعاد الصورة">▭ Fit</button>
+      <button id="bQual" title="الجودة">HD</button>
+      <button id="bFS" title="ملء الشاشة (F)">⛶</button><button id="bPic" title="الجودة وحجم الصورة">🎞</button><button id="bSet" title="الإعدادات">⚙</button>
+    </div>
+  </div>
+  <div id="menu" class="hide"></div><div id="pop" class="hide"></div>
+  <div id="perr" class="hide">
+    <div style="font-size:42px">⚠️</div><b>فشل التشغيل</b><div id="perrTxt" style="color:#cfd6e4;max-width:520px;line-height:1.7"></div>
+    <div class="row" style="flex:0"><button id="perrRetry" class="pri">إعادة المحاولة</button><button id="perrClose">إغلاق</button></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS = {
+  get(k, d){ try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+const settings = Object.assign({proxy:'', quality:'auto', dataSaver:false, autoFallback:true}, LS.get('iptv_settings', {}));
+const saveSettings = () => LS.set('iptv_settings', settings);
+
+/* ───────────── Network ───────────── */
+function viaProxy(url){
+  const p = settings.proxy.trim();
+  if (!p) return url;
+  return p.includes('{url}') ? p.replace('{url}', encodeURIComponent(url)) : p + url;
+}
+async function getText(url, timeout = 25000, retries = 2){
+  if (location.protocol === 'https:' && url.startsWith('http://') && !settings.proxy)
+    throw new Error('الصفحة مفتوحة على HTTPS والسيرفر HTTP — المتصفح بيمنع ده (Mixed Content). افتح الملف من جهازك مباشرة (file://) أو استخدم بروكسي HTTPS.');
+  let lastErr;
+  for (let i = 0; i <= retries; i++){
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), timeout);
+    try {
+      const r = await fetch(viaProxy(url), {signal: ctrl.signal});
+      if (!r.ok){ const e = new Error('السيرفر رجّع HTTP ' + r.status); e.http = true; throw e; }
+      return await r.text();
+    } catch (e){
+      if (e.http) { lastErr = e; if (r_isClientErr(e)) break; }
+      else if (e.name === 'AbortError') lastErr = new Error('انتهت مهلة الاتصال');
+      else lastErr = new Error('فشل الاتصال — غالباً CORS (السيرفر مش بيسمح للمتصفح). جرّب بروكسي من الإعدادات أو استخدم تطبيق Flutter.');
+      await new Promise(r => setTimeout(r, 500 * (i + 1)));
+    } finally { clearTimeout(t); }
+  }
+  throw lastErr;
+}
+function r_isClientErr(e){ return /HTTP (4\d\d)/.test(e.message) && !/HTTP (408|429)/.test(e.message); }
+
+function normBase(u){
+  u = (u || '').trim();
+  if (!u) throw new Error('رابط السيرفر فاضي');
+  if (!/^[a-z]+:\/\//i.test(u)) u = 'http://' + u;
+  const x = new URL(u);
+  const path = x.pathname.replace(/\/(player_api|get|portal)\.php$/, '').replace(/\/+$/, '');
+  return `${x.protocol}//${x.host}${path}`;
+}
+
+/* ───────────── Portals ───────────── */
+class XtreamClient {
+  constructor(p){ this.p = p; this.base = normBase(p.url); this.summary = ''; }
+  async api(action, extra = {}){
+    const q = new URLSearchParams({username:this.p.username, password:this.p.password, ...(action ? {action} : {}), ...extra});
+    const t = await getText(`${this.base}/player_api.php?${q}`, 40000);
+    try { return JSON.parse(t); } catch { throw new Error('السيرفر لم يرجّع JSON صالح (راجع الرابط والبيانات)'); }
+  }
+  async auth(){
+    if (!this.p.username || !this.p.password) throw new Error('اسم المستخدم والباسورد مطلوبين');
+    const d = await this.api('');
+    const info = d && d.user_info;
+    if (!info) throw new Error('ده مش سيرفر Xtream Codes صالح');
+    if (String(info.auth) !== '1') throw new Error('فشل الدخول: اسم المستخدم أو الباسورد غلط');
+    if (info.status && String(info.status).toLowerCase() !== 'active') throw new Error('حالة الحساب: ' + info.status);
+    const exp = info.exp_date ? new Date(info.exp_date * 1000).toISOString().slice(0, 10) : 'غير محدود';
+    this.exp = exp; this.statusTxt = info.status || ""; this.summary = `ينتهي: ${exp} • اتصالات: ${info.active_cons ?? 0}/${info.max_connections ?? '?'}`;
+  }
+  async categories(kind){
+    const a = {live:'get_live_categories', movie:'get_vod_categories', series:'get_series_categories'}[kind];
+    const d = await this.api(a);
+    return list(d).map(c => ({id:String(c.category_id), name:c.category_name || 'بدون اسم'}));
+  }
+  async items(kind, cat){
+    const a = {live:'get_live_streams', movie:'get_vod_streams', series:'get_series'}[kind];
+    const d = await this.api(a, cat ? {category_id: cat} : {});
+    return list(d).map(m => kind === 'live'
+      ? {id:String(m.stream_id), name:m.name || 'Channel', kind, cat:String(m.category_id), logo:m.stream_icon || '', tvgId:m.epg_channel_id || '', added:+m.added || 0}
+      : kind === 'movie'
+      ? {id:String(m.stream_id), name:m.name || 'Movie', kind, cat:String(m.category_id), logo:m.stream_icon || '', ext:m.container_extension || 'mp4', added:+m.added || 0}
+      : {id:String(m.series_id), name:m.name || 'Series', kind, cat:String(m.category_id), logo:m.cover || '', isEp:false, added:+m.last_modified || +m.added || 0});
+  }
+  async episodes(s){
+    const d = await this.api('get_series_info', {series_id: s.id});
+    const out = [];
+    const add = (ep, season) => out.push({id:String(ep.id), name:ep.title || ('Episode ' + ep.episode_num), kind:'series', ext:ep.container_extension || 'mp4', isEp:true, season:String(ep.season || season), episode:String(ep.episode_num ?? '')});
+    const raw = d && d.episodes;
+    if (Array.isArray(raw)) raw.forEach(e => Array.isArray(e) ? e.forEach(x => add(x, '1')) : add(e, '1'));
+    else if (raw) Object.entries(raw).forEach(([season, arr]) => list(arr).forEach(x => add(x, season)));
+    return out;
+  }
+  resolve(item){
+    const seg = {live:'live', movie:'movie', series:'series'}[item.kind];
+    const ext = item.kind === 'live' ? 'm3u8' : (item.ext || 'mp4');
+    return `${this.base}/${seg}/${encodeURIComponent(this.p.username)}/${encodeURIComponent(this.p.password)}/${item.id}.${ext}`;
+  }
+}
+const list = v => Array.isArray(v) ? v : (v && typeof v === 'object' ? Object.values(v) : []);
+
+function classify(url){
+  const u = url.toLowerCase();
+  if (u.includes('/series/')) return 'series';
+  if (u.includes('/movie/') || /\.(mp4|mkv|avi|mov|wmv|flv)(\?|$)/.test(u)) return 'movie';
+  return 'live';
+}
+function parseM3U(text){
+  if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+  const items = [];
+  let name = null, attrs = {}, extGrp = null;
+  const attrRe = /([A-Za-z0-9_-]+)="([^"]*)"/g;
+  for (const raw of text.split(/\r?\n/)){
+    const line = raw.trim();
+    if (!line) continue;
+    if (line.startsWith('#EXTINF:')){
+      const body = line.slice(8);
+      let q = false, comma = -1;
+      for (let i = 0; i < body.length; i++){ const c = body[i]; if (c === '"') q = !q; else if (c === ',' && !q){ comma = i; break; } }
+      const head = comma >= 0 ? body.slice(0, comma) : body;
+      name = comma >= 0 ? body.slice(comma + 1).trim() : '';
+      attrs = {}; let m; attrRe.lastIndex = 0;
+      while ((m = attrRe.exec(head))) attrs[m[1].toLowerCase()] = m[2];
+    } else if (line.startsWith('#EXTGRP:')) extGrp = line.slice(8).trim();
+    else if (line.startsWith('#')) continue;
+    else {
+      const url = line.split('|')[0];
+      if (!url.includes('://')){ name = null; attrs = {}; continue; }
+      const group = attrs['group-title'] || extGrp || 'Uncategorized';
+      const kind = classify(url);
+      items.push({id:String(items.length), name:(name || attrs['tvg-name'] || url), kind, cat:group, group, logo:attrs['tvg-logo'] || '', tvgId:attrs['tvg-id'] || '', url, isEp: kind === 'series'});
+      name = null; attrs = {};
+    }
+  }
+  return items;
+}
+class M3uClient {
+  constructor(p, text){ this.p = p; this.text = text; this.all = []; this.summary = ''; }
+  async auth(){
+    if (this.text == null) this.text = await getText(this.p.url, 90000);
+    if (!/#EXTM3U|#EXTINF/.test(this.text)) throw new Error('ده مش ملف M3U صالح');
+    this.all = parseM3U(this.text);
+    if (!this.all.length) throw new Error('مفيش قنوات في القائمة');
+    this.summary = this.all.length + ' عنصر';
+    this.text = null;
+  }
+  async categories(kind){
+    const seen = new Set(), out = [];
+    for (const i of this.all) if (i.kind === kind && !seen.has(i.cat)){ seen.add(i.cat); out.push({id:i.cat, name:i.cat}); }
+    return out;
+  }
+  async items(kind, cat){ return this.all.filter(i => i.kind === kind && (!cat || i.cat === cat)); }
+  async episodes(){ return []; }
+  resolve(item){ return item.url; }
+}
+
+/* ───────────── Login UI ───────────── */
+const msg = (el, text, cls = 'err') => { el.innerHTML = text ? `<div class="msg ${cls}">${esc(text)}</div>` : ''; };
+let client = null;
+
+$('#loginTabs').onclick = e => {
+  const t = e.target.dataset.t; if (!t) return;
+  document.querySelectorAll('#loginTabs button').forEach(b => b.classList.toggle('on', b === e.target));
+  ['xtream','m3u','stalker','saved'].forEach(x => $('#tab-' + x).classList.toggle('hide', x !== t));
+  if (t === 'saved') renderSaved();
+};
+function renderSaved(){
+  const ps = LS.get('iptv_profiles', []);
+  const box = $('#savedList');
+  if (!ps.length){ box.innerHTML = '<div style="color:var(--mut)">لا توجد بروفايلات محفوظة</div>'; return; }
+  box.innerHTML = ps.map((p, i) => `<div class="item" data-i="${i}"><div class="ph">${p.type === 'xtream' ? '🖧' : '📃'}</div>
+    <div class="t"><b>${esc(p.name)}</b><small class="ltr" style="display:block">${esc(p.url)}</small></div><button data-del="${i}">🗑</button></div>`).join('');
+}
+$('#savedList').onclick = async e => {
+  const ps = LS.get('iptv_profiles', []);
+  if (e.target.dataset.del != null){ ps.splice(+e.target.dataset.del, 1); LS.set('iptv_profiles', ps); renderSaved(); return; }
+  const it = e.target.closest('.item'); if (!it) return;
+  connect(ps[+it.dataset.i], false);
+};
+function saveProfile(p){
+  const ps = LS.get('iptv_profiles', []).filter(x => !(x.type === p.type && x.url === p.url && x.username === p.username));
+  ps.push(p); LS.set('iptv_profiles', ps);
+}
+async function connect(p, save = true, text = null){
+  const out = $('#loginMsg'); msg(out, 'جاري الاتصال…', 'ok');
+  try {
+    const c = p.type === 'xtream' ? new XtreamClient(p) : new M3uClient(p, text);
+    await c.auth();
+    if (save) saveProfile(p);
+    client = c; msg(out, '');
+    openBrowser();
+  } catch (e){ msg(out, e.message); }
+}
+$('#btnX').onclick = () => connect({type:'xtream', name:$('#xName').value.trim() || ($('#xUser').value.trim() + '@xtream'), url:$('#xUrl').value, username:$('#xUser').value.trim(), password:$('#xPass').value});
+$('#btnM').onclick = async () => {
+  const f = $('#mFile').files[0];
+  const name = $('#mName').value.trim() || (f ? f.name : 'M3U');
+  if (f){ connect({type:'m3u', name, url:'(ملف محلي: ' + f.name + ')'}, false, await f.text()); }
+  else connect({type:'m3u', name, url:$('#mUrl').value.trim()});
+};
+$('#btnSample').onclick = () => { $('#directUrl').value = 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8'; };
+$('#btnDirect').onclick = () => {
+  const url = $('#directUrl').value.trim(); if (!url) return;
+  openPlayer('Direct stream', url, !/\.(mp4|mkv|avi|mov|webm)(\?|$)/i.test(url));
+};
+$('#directUrl').addEventListener('keydown', e => { if (e.key === 'Enter') $('#btnDirect').click(); });
+
+/* settings */
+$('#btnSettings').onclick = () => {
+  $('#sProxy').value = settings.proxy; $('#sQuality').value = settings.quality;
+  $('#sDS').checked = settings.dataSaver; $('#sFB').checked = settings.autoFallback;
+  $('#settings').classList.remove('hide');
+};
+$('#sClose').onclick = () => {
+  settings.proxy = $('#sProxy').value.trim(); settings.quality = $('#sQuality').value;
+  settings.dataSaver = $('#sDS').checked; settings.autoFallback = $('#sFB').checked;
+  saveSettings(); $('#settings').classList.add('hide');
+};
+
+/* ───────────── Browser UI ───────────── */
+const B = {kind:'live', cat:null, items:[], view:[], q:'', limit:300, token:0};
+function openBrowser(){
+  $('#login').classList.add('hide'); $('#browser').classList.remove('hide');
+  $('#bTitle').textContent = client.p.name + (client.summary ? ' — ' + client.summary : '');
+  setKind('live');
+}
+$('#btnBack').onclick = () => { $('#browser').classList.add('hide'); $('#login').classList.remove('hide'); };
+$('#kindTabs').onclick = e => { if (e.target.dataset.k) setKind(e.target.dataset.k); };
+$('#search').oninput = e => { B.q = e.target.value.trim().toLowerCase(); B.limit = 300; renderItems(); };
+async function setKind(kind){
+  B.kind = kind; B.cat = null; B.items = []; B.q = ''; $('#search').value = '';
+  document.querySelectorAll('#kindTabs button').forEach(b => b.classList.toggle('on', b.dataset.k === kind));
+  $('#cats').innerHTML = ''; $('#list').innerHTML = ''; msg($('#bMsg'), 'جاري التحميل…', 'ok');
+  const tok = ++B.token;
+  try {
+    const cats = await client.categories(kind);
+    if (tok !== B.token) return;
+    $('#cats').innerHTML = cats.map((c, i) => `<button data-i="${i}">${esc(c.name)}</button>`).join('');
+    $('#cats').onclick = e => { const i = e.target.dataset.i; if (i != null) selectCat(cats[+i].id, e.target); };
+    const first = $('#cats button');
+    if (first) selectCat(cats[0].id, first); else selectCat(null, null);
+  } catch (e){ if (tok === B.token) msg($('#bMsg'), e.message); }
+}
+async function selectCat(id, btn){
+  document.querySelectorAll('#cats button').forEach(b => b.classList.toggle('on', b === btn));
+  B.cat = id; B.limit = 300; const tok = ++B.token;
+  msg($('#bMsg'), 'جاري التحميل…', 'ok'); $('#list').innerHTML = '';
+  try {
+    const items = await client.items(B.kind, id);
+    if (tok !== B.token) return;
+    B.items = items; msg($('#bMsg'), ''); renderItems();
+  } catch (e){ if (tok === B.token) msg($('#bMsg'), e.message); }
+}
+function renderItems(){
+  B.view = B.items.filter(i => !B.q || i.name.toLowerCase().includes(B.q));
+  if (!B.view.length){ $('#list').innerHTML = '<div style="color:var(--mut);padding:12px">لا يوجد شيء هنا</div>'; return; }
+  const shown = B.view.slice(0, B.limit);
+  $('#list').innerHTML = shown.map((it, i) => `<div class="item" data-i="${i}">
+    ${/^https?:/.test(it.logo) ? `<img loading="lazy" referrerpolicy="no-referrer" src="${esc(it.logo)}" onerror="this.outerHTML='<div class=ph>📺</div>'">` : '<div class="ph">📺</div>'}
+    <div class="t"><b>${isNew(it) ? '🆕 ' : ''}${esc(it.name)}</b>${it.group ? `<small>${esc(it.group)}</small>` : ''}</div></div>`).join('')
+    + (B.view.length > B.limit ? `<button id="more" style="width:100%;margin-top:8px">عرض المزيد (${B.view.length - B.limit})</button>` : '');
+}
+$('#list').onclick = e => {
+  if (e.target.id === 'more'){ B.limit += 300; renderItems(); return; }
+  const it = e.target.closest('.item'); if (it) openItem(B.view[+it.dataset.i]);
+};
+async function openItem(item){
+  if (item.kind === 'series' && !item.isEp){
+    try {
+      const eps = await client.episodes(item);
+      if (!eps.length){ msg($('#bMsg'), 'لا توجد حلقات'); return; }
+      $('#epBox').innerHTML = `<h3 style="margin-top:0">${esc(item.name)}</h3>` + eps.map((e, i) =>
+        `<div class="item" data-i="${i}"><div class="t"><b>S${esc(e.season)}E${esc(e.episode)} • ${esc(e.name)}</b></div></div>`).join('');
+      $('#epBox').onclick = ev => { const r = ev.target.closest('.item'); if (!r) return; $('#epModal').classList.add('hide'); const e = eps[+r.dataset.i]; openPlayer(e.name, client.resolve(e), false); };
+      $('#epModal').classList.remove('hide');
+    } catch (e){ msg($('#bMsg'), e.message); }
+    return;
+  }
+  openPlayer(item.name, client.resolve(item), item.kind === 'live');
+}
+$('#epModal').onclick = e => { if (e.target.id === 'epModal') $('#epModal').classList.add('hide'); };
+
+/* ───────────── Player ───────────── */
+const v = $('#video');
+const P = {hls:null, engine:'', url:'', title:'', live:true, token:0, ready:false, buffering:false, stallSince:0, failed:false,
+           resume:0, aspect:0, brightness:1, hlsErr:{net:0, media:0}, wake:null, hideT:null, hudT:null, vol:1};
+const ASPECTS = [['Fit','contain','100%',null],['Fill','cover','100%',null],['16:9','fill',null,'16/9'],['4:3','fill',null,'4/3'],['Stretch','fill','100%',null]];
+const QUALS = [['auto','Auto'],['dataSaver480','Data Saver 480p'],['standard720','Standard 720p'],['high1080','High 1080p']];
+const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
+const fmt = s => { if (!isFinite(s)) return '0:00'; s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = String(Math.floor(s % 3600 / 60)).padStart(h ? 2 : 1, '0'), x = String(s % 60).padStart(2, '0'); return h ? `${h}:${m}:${x}` : `${m}:${x}`; };
+
+function hud(text, ms = 1000){
+  const h = $('#hud'); h.textContent = text; h.style.opacity = 1;
+  clearTimeout(P.hudT); P.hudT = setTimeout(() => h.style.opacity = 0, ms);
+}
+function setStatus(text){ const s = $('#status'); if (text){ $('#statusTxt').textContent = text; s.classList.remove('hide'); } else s.classList.add('hide'); }
+function showCtl(){
+  $('#player').classList.remove('hidectl'); clearTimeout(P.hideT);
+  P.hideT = setTimeout(() => { if ($('#menu').classList.contains('hide') && !v.paused) $('#player').classList.add('hidectl'); }, 4000);
+}
+
+function openPlayer(title, url, live){
+  P.title = title; P.url = url; P.live = live; P.failed = false;
+  $('#pTitle').textContent = title; $('#pInfo').textContent = '';
+  $('#player').classList.remove('hide'); $('#perr').classList.add('hide');
+  $('#liveBadge').classList.toggle('hide', !live); $('#seek').classList.toggle('hide', live);
+  $('#tCur').classList.toggle('hide', live); $('#tDur').classList.toggle('hide', live);
+  $('#bBack10').classList.toggle('hide', live); $('#bFwd10').classList.toggle('hide', live); $('#bSpeed').classList.toggle('hide', live);
+  document.body.style.overflow = 'hidden';
+  try { navigator.wakeLock && navigator.wakeLock.request('screen').then(w => P.wake = w).catch(() => {}); } catch {}
+  applyAspect(); showCtl(); startEngine('hls', 0);
+}
+function closePlayer(){
+  teardown(); P.token++; P.failed = true;
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  $('#player').classList.add('hide'); document.body.style.overflow = '';
+  try { P.wake && P.wake.release(); } catch {} P.wake = null;
+}
+function teardown(){
+  if (P.hls){ try { P.hls.destroy(); } catch {} P.hls = null; }
+  try { v.pause(); v.removeAttribute('src'); v.load(); } catch {}
+}
+
+function hlsConfig(){
+  const ds = settings.dataSaver;
+  return {
+    enableWorker:true, lowLatencyMode:false,
+    maxBufferLength: P.live ? (ds ? 5 : 12) : (ds ? 20 : 45),     // ثواني
+    maxMaxBufferLength: P.live ? (ds ? 10 : 30) : (ds ? 40 : 90),
+    maxBufferSize: (P.live && ds ? 10 : 40) * 1000 * 1000,         // bytes
+    liveSyncDurationCount: 3, liveMaxLatencyDurationCount: 10,
+    manifestLoadingMaxRetry:4, levelLoadingMaxRetry:4, fragLoadingMaxRetry:6,
+    manifestLoadingTimeOut:10000, fragLoadingTimeOut:15000,
+    startLevel: ds ? 0 : -1
+  };
+}
+
+function startEngine(kind, resume){
+  teardown();
+  const tok = ++P.token;
+  P.engine = kind; P.ready = false; P.buffering = false; P.failed = false; P.stallSince = Date.now(); P.resume = resume || 0; P.hlsErr = {net:0, media:0};
+  $('#perr').classList.add('hide'); setStatus('جاري التشغيل…');
+  const isHls = /m3u8/i.test(P.url);
+  const canHls = window.Hls && Hls.isSupported();
+  v.volume = P.vol;
+  if (kind === 'hls' && isHls && canHls){
+    const h = new Hls(hlsConfig()); P.hls = h;
+    h.on(Hls.Events.MANIFEST_PARSED, () => { if (tok !== P.token) return; applyQuality(); v.play().catch(() => {}); });
+    h.on(Hls.Events.LEVEL_SWITCHED, () => updateInfo());
+    h.on(Hls.Events.ERROR, (_, d) => {
+      if (tok !== P.token || !d.fatal) return;
+      if (d.type === Hls.ErrorTypes.NETWORK_ERROR && P.hlsErr.net++ < 2) { h.startLoad(); return; }
+      if (d.type === Hls.ErrorTypes.MEDIA_ERROR && P.hlsErr.media++ < 1) { h.recoverMediaError(); return; }
+      P.lastErr = (d.details || d.type) + (d.response ? ' (HTTP ' + d.response.code + ')' : ''); fail('خطأ hls.js: ' + P.lastErr);
+    });
+    h.on(Hls.Events.FRAG_LOADED, (_, d) => { const s = d.frag && d.frag.stats; meterAdd(s ? (s.total || s.loaded || 0) : 0); });
+    h.loadSource(viaProxy(P.url)); h.attachMedia(v);
+  } else {
+    P.engine = 'native';
+    v.src = viaProxy(P.url); v.play().catch(() => {});
+  }
+  updateInfo();
+}
+function fail(reason){
+  if (P.failed) return;
+  if (P.alts && P.alts.length){ P.url = P.alts.shift(); hud('تجربة صيغة بديلة…', 2000); startEngine('hls', 0); return; }
+  if (P.engine === 'hls' && settings.autoFallback){
+    hud('تحويل للمشغل الاحتياطي (native)…', 2500);
+    teardown(); setStatus('تحويل للمشغّل الاحتياطي…'); const rs = P.live ? 0 : v.currentTime; setTimeout(() => { if (!P.failed) startEngine('native', rs); }, 1800); return;
+  }
+  P.failed = true; setStatus(null);
+  let hint = '';
+  if (location.protocol === 'https:' && P.url.startsWith('http://')) hint = '\nالصفحة على HTTPS والرابط HTTP — المتصفح بيمنع ده.';
+  else hint = '\nلو الرابط شغال في VLC ومش هنا فالغالب السيرفر مش بيسمح بـ CORS للمتصفح.';
+  $('#perrTxt').textContent = reason + (P.lastErr ? '\n[hls.js: ' + P.lastErr + ']' : '') + hint + '\nلو الحساب عليه اتصال واحد فقط (0/1) اقفل أي مشغّل تاني على نفس الحساب.'; $('#perr').classList.remove('hide');
+}
+v.addEventListener('playing', () => { P.ready = true; P.buffering = false; setStatus(null); markReady(); });
+v.addEventListener('canplay', () => { if (P.ready) { P.buffering = false; setStatus(null); } });
+v.addEventListener('waiting', () => { if (!P.buffering){ P.buffering = true; P.stallSince = Date.now(); } if (P.ready) setStatus('تحميل مؤقت…'); });
+v.addEventListener('stalled', () => { if (!P.buffering){ P.buffering = true; P.stallSince = Date.now(); } });
+v.addEventListener('error', () => fail(['', '', '', '', 'الصيغة/الكودك غير مدعوم في المتصفح (غالباً mkv أو HEVC أو صوت AC3/DTS) — جرّب ⬇ التحميل أو VLC'][(v.error && v.error.code) || 0] || 'خطأ شبكة/تشغيل (' + ((v.error && v.error.code) || '?') + ')'));
+v.addEventListener('ended', () => { if (P.live && !P.failed) fail('البث المباشر انتهى فجأة'); });
+v.addEventListener('timeupdate', () => {
+  if (!P.live && v.duration){ $('#tCur').textContent = fmt(v.currentTime); $('#tDur').textContent = fmt(v.duration); if (!seeking) $('#seek').value = v.currentTime / v.duration * 1000; }
+});
+v.addEventListener('play', syncPlay); v.addEventListener('pause', () => { syncPlay(); showCtl(); });
+v.addEventListener('volumechange', () => { $('#bMute').textContent = (v.muted || v.volume === 0) ? '🔇' : '🔊'; });
+function syncPlay(){ $('#bPlay').textContent = v.paused ? '▶' : '⏸'; }
+let resumed = false;
+function markReady(){
+  if (P.resume > 0 && !P.live && !resumed){ resumed = true; try { v.currentTime = P.resume; } catch {} }
+  if (P.resume === 0) resumed = false;
+}
+
+/* مراقب التهنيج: >5 ثواني تحميل / 12 ثانية بداية */
+setInterval(() => {
+  if ($('#player').classList.contains('hide') || P.failed) return;
+  const stalled = !P.ready || P.buffering;
+  if (!stalled) return;
+  const secs = (Date.now() - P.stallSince) / 1000;
+  if (secs >= (P.ready ? (P.live ? 5 : 15) : (P.live ? 12 : 40))) fail('تهنيج لمدة ' + Math.round(secs) + ' ثانية');
+}, 1000);
+
+/* الجودة */
+function selectLevel(levels, quality, ds){
+  if (quality === 'auto' && !ds) return -1;
+  const q = {dataSaver480:[480, 1.5e6], standard720:[720, null], high1080:[1080, null]}[quality] || [null, null];
+  let hCap = q[0], bCap = q[1];
+  if (ds){ hCap = Math.min(hCap || 720, 720); bCap = Math.min(bCap || 1.5e6, 1.5e6); }
+  const idx = levels.map((_, i) => i).sort((a, b) => levels[a].bitrate - levels[b].bitrate);
+  let c = idx.filter(i => { const l = levels[i]; return (!hCap || !l.height || l.height <= hCap) && (!bCap || l.bitrate <= bCap); });
+  if (!c.length) return idx[0];
+  if (ds){ const hv = c.filter(i => /hvc1|hev1|hevc/i.test(levels[i].videoCodec || '')); if (hv.length) c = hv; }
+  return c[c.length - 1];
+}
+function applyQuality(){
+  if (!P.hls || !P.hls.levels || !P.hls.levels.length) return;
+  P.hls.currentLevel = selectLevel(P.hls.levels, settings.quality, settings.dataSaver);
+  updateInfo();
+}
+function updateInfo(){
+  const parts = [P.engine === 'hls' ? 'hls.js' : 'native (احتياطي)'];
+  const h = P.hls;
+  if (h && h.levels && h.levels.length){
+    const cur = h.levels[h.currentLevel >= 0 ? h.currentLevel : (h.loadLevel >= 0 ? h.loadLevel : 0)];
+    const top = Math.max(...h.levels.map(l => l.bitrate));
+    if (cur){
+      const mb = (cur.bitrate / 1e6).toFixed(2), sv = Math.round((1 - cur.bitrate / top) * 100);
+      parts.push((cur.height ? cur.height + 'p ' : '') + mb + ' Mbps' + (h.currentLevel >= 0 ? ' (مقفول)' : ' (تلقائي)') + (sv > 0 && h.currentLevel >= 0 ? ' • توفير ' + sv + '%' : ''));
+    }
+  } else if (P.engine !== 'hls') parts.push('التحكم في الجودة غير متاح');
+  if (settings.dataSaver) parts.push('Data Saver');
+  $('#pInfo').textContent = parts.join(' • ');
+}
+
+/* أكشنز */
+function togglePlay(){ v.paused ? v.play().catch(() => {}) : v.pause(); showCtl(); }
+function seekBy(d){ if (P.live) return; v.currentTime = Math.max(0, Math.min(v.duration || 1e9, v.currentTime + d)); hud((d < 0 ? '−' : '+') + Math.abs(d) + 's • ' + fmt(v.currentTime)); showCtl(); }
+function setVol(x){ P.vol = Math.max(0, Math.min(1, x)); v.volume = P.vol; v.muted = false; hud((P.vol === 0 ? '🔇 ' : '🔊 ') + Math.round(P.vol * 100) + '%'); }
+function toggleMute(){ v.muted = !v.muted; hud(v.muted ? '🔇 كتم' : '🔊 ' + Math.round(v.volume * 100) + '%'); }
+function applyAspect(){
+  const [label, fit, , ratio] = ASPECTS[P.aspect];
+  v.style.objectFit = fit; v.style.aspectRatio = ratio || 'auto';
+  v.style.width = ratio ? 'auto' : '100%'; v.style.height = ratio ? '100%' : '100%'; v.style.margin = ratio ? '0 auto' : '0';
+  if (ratio){ v.style.maxWidth = '100%'; v.style.objectFit = 'fill'; } else v.style.maxWidth = 'none';
+  $('#bAspect').textContent = '▭ ' + label;
+}
+function cycleAspect(){ P.aspect = (P.aspect + 1) % ASPECTS.length; applyAspect(); hud('الأبعاد: ' + ASPECTS[P.aspect][0]); }
+function toggleFS(){
+  const el = $('#player');
+  if (document.fullscreenElement || document.webkitFullscreenElement){ (document.exitFullscreen || document.webkitExitFullscreen).call(document); }
+  else if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+  else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+  else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen(); // iPhone Safari
+}
+
+/* القوائم */
+function openMenu(title, items){
+  const m = $('#menu');
+  if (!m.classList.contains('hide') && m.dataset.t === title){ m.classList.add('hide'); return; }
+  m.dataset.t = title;
+  m.innerHTML = `<div class="h">${esc(title)}</div>` + items.map((it, i) => `<div data-i="${i}">${it.on ? '✓' : '&nbsp;&nbsp;'} ${esc(it.label)}</div>`).join('');
+  m.onclick = e => { const d = e.target.closest('[data-i]'); if (!d) return; items[+d.dataset.i].fn(); m.classList.add('hide'); showCtl(); };
+  m.classList.remove('hide'); clearTimeout(P.hideT);
+}
+$('#bAudio').onclick = () => {
+  const h = P.hls;
+  if (h && h.audioTracks && h.audioTracks.length)
+    return openMenu('المسار الصوتي', h.audioTracks.map((t, i) => ({label:(t.name || t.lang || 'Track ' + i), on:h.audioTrack === i, fn:() => { h.audioTrack = i; }})));
+  const at = v.audioTracks;
+  if (at && at.length > 1)
+    return openMenu('المسار الصوتي', Array.from(at).map((t, i) => ({label:(t.label || t.language || 'Track ' + i), on:t.enabled, fn:() => { Array.from(at).forEach((x, j) => x.enabled = (i === j)); }})));
+  hud('لا توجد مسارات صوت إضافية');
+};
+$('#bSpeed').onclick = () => openMenu('السرعة', SPEEDS.map(r => ({label:r + 'x', on:v.playbackRate === r, fn:() => { v.playbackRate = r; hud('السرعة ' + r + 'x'); }})));
+$('#bQual').onclick = () => {
+  const items = QUALS.map(([k, l]) => ({label:l, on:settings.quality === k, fn:() => {
+    settings.quality = k;
+    if (k === 'dataSaver480') settings.dataSaver = true; else if (k === 'standard720' || k === 'high1080') settings.dataSaver = false;
+    saveSettings(); applyQuality(); hud('الجودة: ' + l);
+    if (!P.hls) hud('الجودة غير متاحة في المشغل الاحتياطي', 2000);
+  }}));
+  items.push({label:'وضع توفير البيانات', on:settings.dataSaver, fn:() => { settings.dataSaver = !settings.dataSaver; saveSettings(); applyQuality(); hud('Data Saver: ' + (settings.dataSaver ? 'ON' : 'OFF')); }});
+  openMenu('الجودة', items);
+};
+$('#bPlay').onclick = togglePlay; $('#bBack10').onclick = () => seekBy(-10); $('#bFwd10').onclick = () => seekBy(10);
+$('#bMute').onclick = toggleMute; $('#bAspect').onclick = cycleAspect; $('#bFS').onclick = toggleFS;
+$('#pBack').onclick = closePlayer; $('#perrClose').onclick = closePlayer;
+$('#perrRetry').onclick = () => startEngine('hls', P.live ? 0 : v.currentTime);
+let seeking = false;
+$('#seek').addEventListener('input', e => { seeking = true; if (v.duration) $('#tCur').textContent = fmt(e.target.value / 1000 * v.duration); });
+$('#seek').addEventListener('change', e => { if (v.duration) v.currentTime = e.target.value / 1000 * v.duration; seeking = false; });
+
+/* كيبورد (كمبيوتر) */
+document.addEventListener('keydown', e => {
+  if ($('#player').classList.contains('hide')) return;
+  const k = e.key;
+  if (k === ' ' || k === 'k'){ e.preventDefault(); togglePlay(); }
+  else if (k === 'ArrowLeft'){ e.preventDefault(); seekBy(-10); }
+  else if (k === 'ArrowRight'){ e.preventDefault(); seekBy(10); }
+  else if (k === 'ArrowUp'){ e.preventDefault(); setVol(P.vol + 0.05); }
+  else if (k === 'ArrowDown'){ e.preventDefault(); setVol(P.vol - 0.05); }
+  else if (k === 'f' || k === 'F') toggleFS();
+  else if (k === 'm' || k === 'M') toggleMute();
+  else if (k === 'Escape' && !document.fullscreenElement) closePlayer();
+  showCtl();
+});
+
+/* ماوس + لمس */
+const pl = $('#player');
+let lastTouch = 0, tapT = null;
+pl.addEventListener('mousemove', showCtl);
+pl.addEventListener('click', e => {
+  if (Date.now() - lastTouch < 600) return;                  // click مصطنع من اللمس
+  if (e.target.closest('#top,#bottom,#menu,#perr')) return;
+  $('#menu').classList.add('hide'); togglePlay();
+});
+pl.addEventListener('dblclick', e => { if (Date.now() - lastTouch < 600 || e.target.closest('#top,#bottom,#menu,#perr')) return; toggleFS(); });
+let g = null, lastTapAt = 0;
+pl.addEventListener('touchstart', e => {
+  lastTouch = Date.now();
+  if (e.target.closest('#top,#bottom,#menu,#perr')) { g = null; return; }
+  const t = e.touches[0];
+  g = {x:t.clientX, y:t.clientY, mode:0, moved:false, vol:P.vol, br:P.brightness, dx:0};
+}, {passive:true});
+pl.addEventListener('touchmove', e => {
+  if (!g) return;
+  const t = e.touches[0], dx = t.clientX - g.x, dy = t.clientY - g.y;
+  if (!g.mode){
+    if (Math.abs(dx) < 12 && Math.abs(dy) < 12) return;
+    g.mode = Math.abs(dy) > Math.abs(dx) ? (g.x < innerWidth / 2 ? 1 : 2) : 3; g.moved = true;
+  }
+  e.preventDefault();
+  if (g.mode === 1){ P.brightness = Math.max(0.3, Math.min(1.6, g.br - dy / innerHeight * 1.5)); v.style.filter = `brightness(${P.brightness})`; hud('☀ السطوع ' + Math.round(P.brightness * 100) + '%'); }
+  else if (g.mode === 2){ setVol(g.vol - dy / innerHeight * 1.3); }
+  else if (g.mode === 3 && !P.live){ g.dx = dx; hud((dx < 0 ? '⏪ ' : '⏩ ') + Math.round(dx / innerWidth * 120) + 's', 300); }
+}, {passive:false});
+pl.addEventListener('touchend', () => {
+  lastTouch = Date.now();
+  if (!g) return;
+  if (g.moved){ if (g.mode === 3 && !P.live) seekBy(Math.round(g.dx / innerWidth * 120)); g = null; return; }
+  g = null;
+  const now = Date.now();
+  if (now - lastTapAt < 300){ clearTimeout(tapT); lastTapAt = 0; togglePlay(); return; }   // لمستين = تشغيل/إيقاف
+  lastTapAt = now;
+  tapT = setTimeout(() => {                                                                   // لمسة = إظهار/إخفاء الأزرار
+    $('#menu').classList.add('hide');
+    if (pl.classList.contains('hidectl')) showCtl(); else { clearTimeout(P.hideT); pl.classList.add('hidectl'); }
+  }, 300);
+}, {passive:true});
+
+if (!window.Hls) console.warn('hls.js لم يتحمّل (محتاج إنترنت لـ cdnjs) — هيشتغل المشغل native بس.');
+</script>
+<script>
+/* ═════════ v3 layer: navigation, servers, data meter, popovers ═════════ */
+settings.autoLast = settings.autoLast !== false;
+const NAV = [], B2 = {lvl:'sections', kind:'', cats:[], cat:null};
+const KIDS = /kids|cartoon|children|toon|disney|اطفال|أطفال|كرتون|انيمي/i;
+const snap = () => ({lvl:B2.lvl, kind:B2.kind, cats:B2.cats, cat:B2.cat, items:B.items});
+function restore(s){ Object.assign(B2, {lvl:s.lvl, kind:s.kind, cats:s.cats, cat:s.cat}); B.items = s.items; B.q = ''; B.limit = 300; $('#search').value = ''; draw(); }
+function draw(){
+  $('#kindTabs').classList.add('hide'); $('#cats').classList.add('hide');
+  $('#search').classList.toggle('hide', B2.lvl === 'sections'); msg($('#bMsg'), '');
+  if (B2.lvl === 'sections') return renderSections();
+  if (B2.lvl === 'folders') return renderFolders();
+  renderItems();
+}
+function renderSections(){
+  const T = [['live','📺','مباشر'],['movie','🎬','أفلام'],['series','🎞','مسلسلات'],['cartoons','🧸','كرتون / أطفال'],['downloads','⬇','التحميلات'],['servers','🗂','السيرفرات والإعدادات']];
+  $('#list').innerHTML = '<div class="tiles">' + T.map(t => `<div class="tile" data-s="${t[0]}"><div style="font-size:30px">${t[1]}</div>${t[2]}</div>`).join('') + '</div>';
+}
+async function loadCats(kind){
+  if (kind !== 'cartoons') return client.categories(kind);
+  const [m, s] = await Promise.all([client.categories('movie'), client.categories('series')]);
+  return [...m.filter(c => KIDS.test(c.name)).map(c => ({id:'movie|' + c.id, name:'🎬 ' + c.name})),
+          ...s.filter(c => KIDS.test(c.name)).map(c => ({id:'series|' + c.id, name:'🎞 ' + c.name}))];
+}
+async function enterSection(k){
+  if (k === 'servers'){ goLogin('saved'); return; }
+  if (k === 'downloads'){ NAV.push(snap()); openDl(); return; }
+  NAV.push(snap()); Object.assign(B2, {kind:k, lvl:'folders'}); B.q = ''; B.limit = 300; $('#search').value = '';
+  $('#list').innerHTML = ''; msg($('#bMsg'), 'جاري التحميل…', 'ok');
+  try { B2.cats = await loadCats(k); draw(); } catch (e){ NAV.pop(); B2.lvl = 'sections'; msg($('#bMsg'), e.message); }
+}
+function renderFolders(){
+  const f = B2.cats.filter(c => !B.q || c.name.toLowerCase().includes(B.q)), shown = f.slice(0, B.limit);
+  $('#list').innerHTML = shown.length
+    ? shown.map(c => `<div class="item" data-c="${esc(c.id)}"><div class="ph">📁</div><div class="t"><b>${esc(c.name)}</b></div></div>`).join('')
+      + (f.length > B.limit ? `<button id="more" style="width:100%;margin-top:8px">عرض المزيد (${f.length - B.limit})</button>` : '')
+    : '<div style="color:var(--mut);padding:12px">لا توجد مجلدات</div>';
+}
+async function enterFolder(id){
+  NAV.push(snap()); Object.assign(B2, {lvl:'items', cat:id}); B.q = ''; B.limit = 300; $('#search').value = '';
+  $('#list').innerHTML = ''; msg($('#bMsg'), 'جاري التحميل…', 'ok');
+  try {
+    let kind = B2.kind, cat = id; if (kind === 'cartoons') [kind, cat] = id.split('|');
+    B.items = sortNew(await client.items(kind, cat), kind); B.kind = kind; draw();
+  } catch (e){ restore(NAV.pop()); msg($('#bMsg'), e.message); }
+}
+function openBrowser(){
+  NAV.length = 0; B2.lvl = 'sections';
+  $('#login').classList.add('hide'); $('#browser').classList.remove('hide');
+  $('#bTitle').textContent = client.p.name + (client.summary ? ' — ' + client.summary : ''); draw();
+}
+function goLogin(t){
+  closePlayer(); $('#browser').classList.add('hide'); $('#login').classList.remove('hide');
+  const b = document.querySelector(`#loginTabs [data-t="${t || 'xtream'}"]`); if (b) b.click();
+}
+/* ↩ = خطوة واحدة فقط للخلف */
+function goBack(){
+  for (const id of ['det', 'dl', 'insp', 'epModal', 'settings']) if (!$('#' + id).classList.contains('hide')){ $('#' + id).classList.add('hide'); return; }
+  if (!$('#player').classList.contains('hide')){ closePlayer(); return; }
+  if (NAV.length){ restore(NAV.pop()); return; }
+  $('#browser').classList.add('hide'); $('#login').classList.remove('hide');
+}
+function exitApp(){
+  if (!$('#player').classList.contains('hide')) closePlayer();
+  try {
+    if (window.electronAPI && electronAPI.quit){ electronAPI.quit(); return; }
+    if (window.__TAURI__){ __TAURI__.window.getCurrent().close(); return; }
+    if (window.Android && Android.exit){ Android.exit(); return; }
+  } catch {}
+  window.close();
+  setTimeout(() => alert('المتصفح لا يسمح للصفحة بإغلاق نفسها. أغلق التبويب يدوياً (Ctrl+W). داخل تطبيق PC/Android الإغلاق هيشتغل مباشرة.'), 300);
+}
+$('#btnBack').onclick = goBack; $('#pBack').onclick = goBack; $('#pExit').onclick = closePlayer;
+$('#btnExit').onclick = exitApp; $('#btnExit0').onclick = exitApp; $('#btnInsp').onclick = () => showInspector();
+$('#search').oninput = e => { B.q = e.target.value.trim().toLowerCase(); B.limit = 300; B2.lvl === 'folders' ? renderFolders() : renderItems(); };
+$('#list').onclick = e => {
+  if (e.target.id === 'more'){ B.limit += 300; B2.lvl === 'folders' ? renderFolders() : renderItems(); return; }
+  const s = e.target.closest('[data-s]'); if (s) return enterSection(s.dataset.s);
+  const c = e.target.closest('[data-c]'); if (c) return enterFolder(c.dataset.c);
+  const it = e.target.closest('.item[data-i]'); if (it) openItem(B.view[+it.dataset.i]);
+};
+
+/* ───── السيرفرات: آخر سيرفر + المفتش ───── */
+async function connect(p, save = true, text = null){
+  const out = $('#loginMsg'); msg(out, 'جاري الاتصال…', 'ok');
+  try {
+    const c = p.type === 'xtream' ? new XtreamClient(p) : new M3uClient(p, text);
+    if (p.type === 'xtream' && p.exp && Date.now() - (p.lastOk || 0) < 6 * 3600e3){ c.auth().then(() => { p.lastOk = Date.now(); saveProfile(p); }).catch(() => {}); } else { await c.auth(); p.lastOk = Date.now(); }
+    p.exp = c.exp || p.exp || ''; p.status = c.statusTxt || p.status || '';
+    if (p.url && !/^\(/.test(p.url)){ saveProfile(p); LS.set('iptv_last', {type:p.type, url:p.url, username:p.username || ''}); }
+    client = c; msg(out, ''); openBrowser();
+  } catch (e){ msg(out, e.message); }
+}
+function renderSaved(){
+  const ps = LS.get('iptv_profiles', []), box = $('#savedList');
+  if (!ps.length){ box.innerHTML = '<div style="color:var(--mut)">لا توجد بروفايلات محفوظة</div>'; return; }
+  box.innerHTML = ps.map((p, i) => `<div class="item" data-i="${i}"><div class="ph">${p.type === 'xtream' ? '🖧' : '📃'}</div>
+    <div class="t"><b>${esc(p.name)}</b><small class="ltr" style="display:block">${esc(p.url)}</small>${p.exp ? `<small>ينتهي: ${esc(p.exp)}</small>` : ''}</div>
+    <button data-insp="${i}" title="تفاصيل">🔍</button><button data-del="${i}" title="حذف">🗑</button></div>`).join('');
+}
+$('#savedList').onclick = e => {
+  const ps = LS.get('iptv_profiles', []);
+  if (e.target.dataset.del != null){ ps.splice(+e.target.dataset.del, 1); LS.set('iptv_profiles', ps); renderSaved(); return; }
+  if (e.target.dataset.insp != null){ showInspector(ps[+e.target.dataset.insp]); return; }
+  const it = e.target.closest('.item'); if (it) connect(ps[+it.dataset.i], false);
+};
+function showInspector(p){
+  p = p || (client && client.p); if (!p) return;
+  $('#inspBox').innerHTML = `<h3 style="margin-top:0">🔍 تفاصيل السيرفر</h3>
+  <label>الاسم</label><div class="ltr">${esc(p.name)}</div>
+  <label>انتهاء الاشتراك</label><div>${esc(p.exp || (p.type === 'xtream' ? 'غير معروف (اتصل مرة)' : 'غير متاح لـ M3U'))}${p.status ? ' • ' + esc(p.status) : ''}</div>
+  <label>Host</label><div class="ltr">${esc(p.url)}</div>
+  <label>Username</label><div class="ltr">${esc(p.username || '—')}</div>
+  <label>Password</label><div class="ltr"><span id="pw">••••••••</span> <button id="pwT">👁</button></div>
+  <div class="row" style="margin-top:12px"><button id="inspX" class="pri">✕ إغلاق</button></div>`;
+  let on = false;
+  $('#pwT').onclick = () => { on = !on; $('#pw').textContent = on ? (p.password || '—') : '••••••••'; };
+  $('#inspX').onclick = () => $('#insp').classList.add('hide');
+  $('#insp').classList.remove('hide');
+}
+$('#insp').onclick = e => { if (e.target.id === 'insp') $('#insp').classList.add('hide'); };
+$('#btnSettings').onclick = () => {
+  $('#sProxy').value = settings.proxy; $('#sQuality').value = settings.quality; $('#sDS').checked = settings.dataSaver;
+  $('#sFB').checked = settings.autoFallback; $('#sLast').checked = settings.autoLast; $('#settings').classList.remove('hide');
+};
+$('#sClose').onclick = () => {
+  settings.proxy = $('#sProxy').value.trim(); settings.quality = $('#sQuality').value; settings.dataSaver = $('#sDS').checked;
+  settings.autoFallback = $('#sFB').checked; settings.autoLast = $('#sLast').checked; saveSettings(); $('#settings').classList.add('hide');
+};
+
+/* ───── عداد الاستهلاك ───── */
+const M = {cur:0, tot:0, win:[]};
+const mb = x => (x / 1048576).toFixed(x < 10485760 ? 2 : 1) + ' MB';
+function meterAdd(b){ if (b > 0){ M.cur += b; M.tot += b; M.win.push([Date.now(), b]); } }
+function meterReset(){ M.cur = 0; M.tot = 0; M.win = []; paintMeter(); hud('تم تصفير العداد'); }
+function paintMeter(){
+  const now = Date.now(); M.win = M.win.filter(w => now - w[0] < 8000);
+  const rate = M.win.reduce((s, w) => s + w[1], 0) * 8 / 8 / 1e6;
+  $('#meter').textContent = `⬇ الحالي ${mb(M.cur)} • الجلسة ${mb(M.tot)} • ~${rate.toFixed(2)} Mbps (اضغط للتصفير)`;
+}
+setInterval(paintMeter, 1000); $('#meter').onclick = meterReset;
+try { new PerformanceObserver(l => {
+  if (P.hls || $('#player').classList.contains('hide')) return;       // مع hls.js نعدّ الـ fragments فقط (بدون تكرار)
+  let h = ''; try { h = new URL(P.url).host; } catch {}
+  for (const e of l.getEntries()) if (!h || e.name.includes(h)) meterAdd(e.transferSize || e.encodedBodySize || 0);
+}).observe({type:'resource'}); } catch {}
+const _updateInfo = updateInfo;
+updateInfo = function(){
+  _updateInfo(); const h = P.hls, n = h && h.levels && h.levels.length > 1 ? 'متعدد الجودات (' + h.levels.length + ')' : 'مستوى ثابت — تقليل البيانات يحتاج ترانسكود من السيرفر';
+  $('#pInfo').textContent += ' • ' + n;
+};
+
+/* ───── Popovers (✕ + إغلاق تلقائي) ───── */
+const Z = {z:1, x:0, y:0}; let popT = null, popHover = false;
+const applyZoom = () => { v.style.transform = `translate(${Z.x}%,${Z.y}%) scale(${Z.z})`; };
+const _openPlayer = openPlayer;
+openPlayer = function(t, u, l){ Object.assign(Z, {z:1, x:0, y:0}); applyZoom(); M.cur = 0; M.win = []; closePop(); _openPlayer(t, u, l); };
+function closePop(){ const p = $('#pop'); p.classList.add('hide'); p.dataset.k = ''; clearTimeout(popT); }
+function armPop(){ clearTimeout(popT); popT = setTimeout(() => popHover ? armPop() : closePop(), 5000); }
+(() => { const p = $('#pop'); ['touchstart','touchmove','touchend','dblclick','mousemove'].forEach(ev => p.addEventListener(ev, e => e.stopPropagation(), {passive:true}));
+  p.onmouseenter = () => { popHover = true; }; p.onmouseleave = () => { popHover = false; armPop(); }; p.addEventListener('pointerdown', armPop); })();
+function openPop(key, html, wire){
+  const p = $('#pop'); if (!p.classList.contains('hide') && p.dataset.k === key) return closePop();
+  $('#menu').classList.add('hide'); p.dataset.k = key; p.innerHTML = '<button class="x" id="popX" title="إغلاق">✕</button>' + html; p.classList.remove('hide');
+  $('#popX').onclick = closePop;
+  p.onclick = e => { e.stopPropagation(); const b = e.target.closest('[data-a]'); if (!b) return; wire(b.dataset.a); if (b.dataset.keep) armPop(); else closePop(); };
+  armPop(); clearTimeout(P.hideT);
+}
+const btn = (a, l, on, keep) => `<button data-a="${a}" class="${on ? 'on' : ''}" ${keep ? 'data-keep="1"' : ''}>${l}</button>`;
+$('#bPic').onclick = () => {
+  const h = P.hls, lv = h && h.levels && h.levels.length > 1 ? h.levels : [];
+  const levels = lv.map((l, i) => btn('q:L' + i, (l.height ? l.height + 'p ' : '') + (l.bitrate / 1e6).toFixed(1) + 'M', h.currentLevel === i)).join('');
+  openPop('pic', `<h4>جودة الفيديو</h4><div class="g">${btn('q:auto', 'Auto', settings.quality === 'auto' && !settings.dataSaver)}${btn('q:ds', 'Data Saver', settings.dataSaver)}${levels}</div>
+    <div class="n">${lv.length ? lv.length + ' مستويات متاحة في هذا البث' : 'مستوى واحد ثابت — لا يمكن تقليل استهلاكه من المتصفح بدون ترانسكود من السيرفر'}</div>
+    ${altQ()}<h4>حجم الصورة</h4><div class="g">${btn('p:0', 'Contain', P.aspect === 0)}${btn('p:1', 'Cover', P.aspect === 1)}${btn('p:2', '16:9', P.aspect === 2)}${btn('p:3', '4:3', P.aspect === 3)}</div>
+    <h4>تكبير / تحريك</h4><div class="g">${btn('z:-', '−', 0, 1)}${btn('z:+', '+', 0, 1)}${btn('pan:l', '◀', 0, 1)}${btn('pan:u', '▲', 0, 1)}${btn('pan:d', '▼', 0, 1)}${btn('pan:r', '▶', 0, 1)}${btn('z:0', 'Reset')}</div>
+    ${P.live ? '' : `<h4>تقديم / تأخير</h4><div class="g">${btn('sk:-10', '−10s')}${btn('sk:10', '+10s')}</div>`}`, a => {
+    const [k, x] = a.split(':');
+    if (k === 'alt'){ const t = siblings7(LIVE)[+x]; if (t){ LIVE = t; openPlayer(t.name, client.resolve(t), true); } }
+    else if (k === 'q'){
+      if (x === 'auto'){ settings.quality = 'auto'; settings.dataSaver = false; applyQuality(); }
+      else if (x === 'ds'){ settings.quality = 'dataSaver480'; settings.dataSaver = true; applyQuality(); }
+      else if (P.hls) P.hls.currentLevel = +x.slice(1);
+      saveSettings(); updateInfo();
+    } else if (k === 'p'){ P.aspect = +x; applyAspect(); }
+    else if (k === 'z'){ if (x === '0') Object.assign(Z, {z:1, x:0, y:0}); else Z.z = Math.max(1, Math.min(4, Z.z + (x === '+' ? 0.25 : -0.25))); applyZoom(); }
+    else if (k === 'pan'){ const s = 5; if (x === 'l') Z.x += s; if (x === 'r') Z.x -= s; if (x === 'u') Z.y += s; if (x === 'd') Z.y -= s; applyZoom(); }
+    else if (k === 'sk') seekBy(+x);
+  });
+};
+$('#bSet').onclick = () => openPop('set', `<h4>التوفير والثبات</h4><div class="g">${btn('ds', 'Data Saver: ' + (settings.dataSaver ? 'ON' : 'OFF'), settings.dataSaver)}${btn('af', 'Anti-Freeze: ' + (settings.autoFallback ? 'ON' : 'OFF'), settings.autoFallback)}</div>
+  <h4>المشغّل (تبديل يدوي)</h4><div class="g">${btn('e:hls', 'hls.js', P.engine === 'hls')}${btn('e:native', 'native', P.engine !== 'hls')}</div>
+  <h4>العداد والسيرفر</h4><div class="g">${btn('reset', 'تصفير العداد')}${btn('insp', 'تفاصيل السيرفر')}${btn('srv', 'قائمة السيرفرات')}</div>`, a => {
+  if (a === 'ds'){ settings.dataSaver = !settings.dataSaver; saveSettings(); applyQuality(); hud('Data Saver: ' + (settings.dataSaver ? 'ON' : 'OFF')); }
+  else if (a === 'af'){ settings.autoFallback = !settings.autoFallback; saveSettings(); hud('Anti-Freeze: ' + (settings.autoFallback ? 'ON' : 'OFF')); }
+  else if (a.startsWith('e:')){ startEngine(a.slice(2), P.live ? 0 : v.currentTime); hud('المشغّل: ' + a.slice(2)); }
+  else if (a === 'reset') meterReset();
+  else if (a === 'insp') showInspector();
+  else if (a === 'srv') goLogin('saved');
+});
+
+/* فتح آخر سيرفر تلقائياً */
+if (settings.autoLast){
+  const l = LS.get('iptv_last', null);
+  const p = l && LS.get('iptv_profiles', []).find(x => x.type === l.type && x.url === l.url && (x.username || '') === l.username);
+  if (p) connect(p, false);
+}
+</script>
+
+<div id="det" class="ov hide"></div>
+<div id="dl" class="ov hide"></div>
+<input type="file" id="subFile" accept=".srt,.vtt,.txt" class="hide">
+<script>
+/* ═════════ v4: posters, details, subtitles, downloads ═════════ */
+const AR = /[\u0600-\u06FF]/;
+const _ri = renderItems;
+renderItems = function(){
+  const pz = $('#pz'); const poster = B.kind !== 'live';
+  pz.classList.toggle('hide', !poster || B2.lvl !== 'items');
+  if (!poster) return _ri();
+  B.view = B.items.filter(i => !B.q || i.name.toLowerCase().includes(B.q));
+  if (!B.view.length){ $('#list').innerHTML = '<div style="color:var(--mut);padding:12px">لا يوجد شيء هنا</div>'; return; }
+  $('#list').innerHTML = '<div class="pg">' + B.view.slice(0, B.limit).map((it, i) => `<div class="item pc" data-i="${i}">
+    ${/^https?:/.test(it.logo) ? `<img loading="lazy" referrerpolicy="no-referrer" src="${esc(it.logo)}" onerror="this.outerHTML='<div class=ph>🎬</div>'">` : '<div class="ph">🎬</div>'}
+    <div class="t"><b>${isNew(it) ? '🆕 ' : ''}${esc(it.name)}</b></div></div>`).join('') + '</div>'
+    + (B.view.length > B.limit ? `<button id="more" style="width:100%;margin-top:8px">عرض المزيد (${B.view.length - B.limit})</button>` : '');
+};
+(() => { const z = document.createElement('input'); z.type = 'range'; z.id = 'pz'; z.min = 100; z.max = 320; z.className = 'hide'; z.title = 'حجم الصور';
+  z.value = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--pw')) || 160; z.style.marginBottom = '8px';
+  z.oninput = () => document.documentElement.style.setProperty('--pw', z.value + 'px'); $('#search').after(z); })();
+
+/* ───── صفحة التفاصيل ───── */
+const _oi = openItem;
+openItem = function(it){ if (it.kind === 'live'){ CUR = {}; return _oi(it); } showDetail(it); };
+async function getInfo(it){
+  if (!(client instanceof XtreamClient)) return {};
+  try {
+    const mv = it.kind === 'movie';
+    const d = await client.api(mv ? 'get_vod_info' : 'get_series_info', mv ? {vod_id:it.id} : {series_id:it.id}), i = d.info || {};
+    return {plot:i.plot || i.description, rating:i.rating || i.rating_5based, genre:i.genre, year:i.releasedate || i.releaseDate || i.year, dur:i.duration, img:i.movie_image || i.cover_big || i.cover, tmdb:i.tmdb_id || i.tmdb, imdb:i.imdb_id};
+  } catch { return {}; }
+}
+async function translateAr(t){
+  if (!t || AR.test(t)) return t;
+  const parts = t.match(/[^.!?\n]+[.!?]*\s*/g) || [t], chunks = []; let cur = '';
+  for (const p of parts){ if ((cur + p).length > 450){ if (cur) chunks.push(cur); cur = p.slice(0, 450); } else cur += p; } if (cur) chunks.push(cur);
+  let out = '';
+  for (const c of chunks){
+    try { const r = await fetch('https://api.mymemory.translated.net/get?langpair=Autodetect|ar&q=' + encodeURIComponent(c)); const j = await r.json();
+      const x = j.responseData && j.responseData.translatedText; out += (x && !/MYMEMORY WARNING/i.test(x)) ? x + ' ' : c + ' '; } catch { out += c + ' '; }
+  }
+  return out.trim();
+}
+async function showDetail(it){
+  const o = $('#det'), poster = /^https?:/.test(it.logo) ? it.logo : '';
+  o.innerHTML = `<button class="pri" id="dBack" style="font-size:20px">↩</button><div class="dw">${poster ? `<img id="dImg" referrerpolicy="no-referrer" src="${esc(poster)}">` : '<div class="ph">🎬</div>'}
+    <div class="in"><h2>${esc(it.name)}</h2><div id="dMeta" style="color:var(--mut)"></div><p id="dPlot">جاري تحميل القصة…</p>
+    <div class="bt">${it.kind === 'movie' ? '<button class="pri" id="dPlay">▶ تشغيل</button><button id="dDl">⬇ تحميل</button><button id="dCp">📋 نسخ الرابط</button>' : '<button class="pri" id="dEps">🎞 عرض الحلقات</button>'}</div><div id="dList"></div></div></div>`;
+  o.classList.remove('hide'); $('#dBack').onclick = goBack;
+  const url = it.kind === 'movie' ? client.resolve(it) : '';
+  if (it.kind === 'movie'){
+    $('#dPlay').onclick = () => openPlayer(it.name, url, false);
+    $('#dDl').onclick = () => dlStart(it.name, url);
+    $('#dCp').onclick = () => { navigator.clipboard && navigator.clipboard.writeText(url); hud('تم نسخ الرابط'); };
+  } else $('#dEps').onclick = async () => {
+    $('#dList').innerHTML = 'جاري التحميل…';
+    try { const eps = await client.episodes(it);
+      $('#dList').innerHTML = eps.map((e, i) => `<div class="item" style="cursor:default"><div class="t"><b>S${esc(e.season)}E${esc(e.episode)} • ${esc(e.name)}</b></div><button data-p="${i}">▶</button><button data-d="${i}">⬇</button></div>`).join('') || 'لا توجد حلقات';
+      $('#dList').onclick = ev => { const p = ev.target.dataset.p, d = ev.target.dataset.d; const e = eps[+(p ?? d)]; if (!e) return;
+        p != null ? (CUR.season = e.season, CUR.episode = e.episode, openPlayer(e.name, client.resolve(e), false)) : dlStart(it.name + ' S' + e.season + 'E' + e.episode, client.resolve(e)); };
+    } catch (e){ $('#dList').textContent = e.message; }
+  };
+  const inf = await getInfo(it); CUR = {name:it.name, kind:it.kind, tmdb:inf.tmdb, imdb:inf.imdb};
+  if (inf.img && !poster && $('#dImg')) $('#dImg').src = inf.img;
+  const r = parseFloat(inf.rating); const meta = [r ? '⭐ ' + (r > 10 ? r / 10 : r).toFixed(1) + '/10' : '', inf.year, inf.genre, inf.dur].filter(Boolean);
+  $('#dMeta').textContent = meta.join(' • ');
+  const plot = inf.plot || it.plot || '';
+  $('#dPlot').textContent = plot ? (AR.test(plot) ? plot : 'جاري الترجمة للعربي…') : 'لا توجد قصة متاحة من السيرفر.';
+  if (plot && !AR.test(plot)){ const a = await translateAr(plot); if (!$('#det').classList.contains('hide')) $('#dPlot').textContent = a; }
+}
+
+/* ───── التحميلات (استكمال بـ Range عند السماح بـ CORS، وإلا أوامر برامج خارجية) ───── */
+const DL = [];
+function openDl(){ $('#dl').classList.remove('hide'); paintDl(); }
+const fsz = b => b > 1073741824 ? (b / 1073741824).toFixed(2) + ' GB' : (b / 1048576).toFixed(1) + ' MB';
+function paintDl(){
+  const o = $('#dl'); if (o.classList.contains('hide')) return;
+  o.innerHTML = `<button class="pri" id="lBack" style="font-size:20px">↩</button><h3>⬇ التحميلات</h3><div class="msg warn">الملف بيتحفظ على جهازك (مكان تختاره). الاستكمال (Pause/Resume) بيشتغل طول ما الصفحة مفتوحة. لو السيرفر مش بيدعم CORS هتظهر لك أوامر IDM / ADM / aria2 بدل التحميل الداخلي.</div>`
+    + (DL.map((d, i) => `<div class="card"><b>${esc(d.name)}</b><div class="bar"><i style="width:${d.total ? d.got / d.total * 100 : 0}%"></i></div>
+      <small>${esc(d.msg || d.state)} • ${fsz(d.got)}${d.total ? ' / ' + fsz(d.total) : ''} • ${(d.speed / 1048576).toFixed(2)} MB/s • ${esc(d.ext.toUpperCase())}</small>
+      <div class="row" style="margin-top:8px"><button data-a="pause:${i}">${d.state === 'run' ? '⏸ إيقاف' : '▶ استكمال'}</button><button data-a="cancel:${i}">✕ إلغاء</button>${d.cmd ? `<button data-a="cmd:${i}">📋 أمر aria2</button>` : ''}</div></div>`).join('') || '<div style="color:var(--mut)">لا توجد تحميلات</div>');
+  $('#lBack').onclick = goBack;
+  o.onclick = e => { const a = e.target.dataset.a; if (!a) return; const [k, i] = a.split(':'), d = DL[+i];
+    if (k === 'pause'){ if (d.state === 'run'){ d.state = 'pause'; d.ctrl && d.ctrl.abort(); } else if (d.state === 'pause') dlRun(d); }
+    else if (k === 'cancel'){ d.state = 'cancel'; d.ctrl && d.ctrl.abort(); try { d.w && d.w.abort(); } catch {} DL.splice(+i, 1); }
+    else if (k === 'cmd') navigator.clipboard && navigator.clipboard.writeText(d.cmd);
+    paintDl(); };
+}
+setInterval(paintDl, 1000);
+async function dlStart(name, url){
+  const ext = ((url.split('?')[0].match(/\.([a-z0-9]{2,4})$/i) || [])[1] || 'mp4').toLowerCase();
+  const safe = name.replace(/[\\/:*?"<>|]/g, '_');
+  const d = {name, url, ext, got:0, total:0, speed:0, state:'run', msg:'', cmd:`aria2c -c -x16 -s16 -o "${safe}.${ext}" "${url}"`};
+  if (['mkv', 'avi', 'ts', 'flv'].includes(ext)) d.msg = 'تنبيه: الصيغة ' + ext + ' — لشاشات TV الأفضل mp4 (H.264+AAC)';
+  openDl();
+  try {
+    if (!window.showSaveFilePicker) throw new Error('no-fs');
+    const t = await fetch(viaProxy(url), {headers:{Range:'bytes=0-0'}});            // اختبار CORS + دعم Range
+    const cr = t.headers.get('Content-Range'); d.total = cr ? +cr.split('/')[1] : 0; d.range = t.status === 206 && d.total > 0;
+    if (!d.range) throw new Error('no-range');
+    d.fh = await showSaveFilePicker({suggestedName: safe + '.' + ext}); d.w = await d.fh.createWritable({keepExistingData:false});
+    DL.push(d); dlRun(d);
+  } catch (e){
+    if (e.name === 'AbortError') return;
+    d.state = 'external'; d.msg = 'التحميل الداخلي غير متاح هنا (CORS/Range/المتصفح) — استخدم IDM أو ADM أو aria2 بالأمر المنسوخ، أو افتح الرابط واحفظه.';
+    navigator.clipboard && navigator.clipboard.writeText(d.cmd).catch(() => {}); DL.push(d); paintDl();
+  }
+}
+async function dlRun(d){
+  d.state = 'run'; d.ctrl = new AbortController(); let t0 = Date.now(), b0 = d.got;
+  try {
+    while (d.state === 'run' && d.got < d.total){
+      const end = Math.min(d.got + 4 * 1048576, d.total) - 1;
+      const r = await fetch(viaProxy(d.url), {headers:{Range:`bytes=${d.got}-${end}`}, signal:d.ctrl.signal});
+      if (r.status !== 206) throw new Error('السيرفر رجّع ' + r.status + ' بدل 206 (Range)');
+      const buf = await r.arrayBuffer(); await d.w.write({type:'write', position:d.got, data:buf}); d.got += buf.byteLength; meterAdd(buf.byteLength);
+      const dt = (Date.now() - t0) / 1000; if (dt > 1){ d.speed = (d.got - b0) / dt; }
+    }
+    if (d.got >= d.total){ await d.w.close(); d.state = 'done'; d.msg = 'اكتمل ✓'; d.speed = 0; }
+  } catch (e){ if (d.state === 'run'){ d.state = 'pause'; d.msg = 'توقف: ' + e.message + ' — اضغط استكمال'; } }
+}
+
+/* ───── الترجمة ───── */
+const S = {cues:[], off:0, size:22, color:'#ffffff', show:true, ar:false}, TR = new Map(), trQ = new Set();
+function parseSubs(txt){
+  const out = [], T = (h, m, s, ms) => (h ? parseInt(h) : 0) * 3600 + +m * 60 + +s + +('0.' + ms);
+  for (const blk of txt.replace(/\r/g, '').replace(/^\uFEFF/, '').split(/\n\n+/)){
+    const L = blk.split('\n'), i = L.findIndex(l => l.includes('-->')); if (i < 0) continue;
+    const m = L[i].match(/(\d+:)?(\d+):(\d+)[.,](\d+)\s*-->\s*(\d+:)?(\d+):(\d+)[.,](\d+)/); if (!m) continue;
+    out.push({s:T(m[1], m[2], m[3], m[4]), e:T(m[5], m[6], m[7], m[8]), t:L.slice(i + 1).join('\n').replace(/<[^>]+>/g, '').trim()});
+  }
+  return out;
+}
+$('#subFile').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  let txt = await f.text(); if (txt.includes('\uFFFD')) txt = new TextDecoder('windows-1256').decode(await f.arrayBuffer());
+  S.cues = parseSubs(txt); S.ar = !AR.test(S.cues.slice(0, 20).map(c => c.t).join('')); hud(S.cues.length ? '✓ تم تحميل ' + S.cues.length + ' سطر ترجمة' : 'ملف ترجمة غير صالح', 2000); e.target.value = '';
+};
+async function trFetch(t){
+  if (TR.has(t) || trQ.has(t) || trQ.size > 1) return; trQ.add(t);
+  try { const r = await fetch('https://api.mymemory.translated.net/get?langpair=Autodetect|ar&q=' + encodeURIComponent(t.slice(0, 450))); const j = await r.json();
+    const x = j.responseData && j.responseData.translatedText; TR.set(t, x && !/MYMEMORY WARNING/i.test(x) ? x : t); } catch { TR.set(t, t); } finally { trQ.delete(t); }
+}
+setInterval(() => {
+  const el = $('#sub'); const ph = $('#player').clientHeight || 600; el.style.fontSize = Math.round(Math.max(14, Math.min(54, ph * 0.045)) * S.size / 22) + 'px'; el.style.bottom = $('#player').classList.contains('hidectl') ? '7%' : '110px'; el.style.color = S.color;
+  if (!S.show || !S.cues.length || $('#player').classList.contains('hide')){ el.textContent = ''; return; }
+  const tt = v.currentTime - S.off; const k = S.cues.findIndex(c => tt >= c.s && tt <= c.e);
+  if (k < 0){ el.textContent = ''; return; }
+  let t = S.cues[k].t;
+  if (S.ar){ for (let j = k; j < k + 4 && S.cues[j]; j++) if (!AR.test(S.cues[j].t)) trFetch(S.cues[j].t); if (TR.has(t)) t = TR.get(t); }
+  el.textContent = t;
+}, 200);
+const _sub = document.createElement('div'); _sub.id = 'sub'; $('#player').appendChild(_sub);
+const subBtn = document.createElement('button'); subBtn.id = 'bSub'; subBtn.title = 'الترجمة'; subBtn.textContent = '💬'; $('#bPic').before(subBtn);
+subBtn.onclick = () => openPop('sub', `<h4>ملف الترجمة</h4><div class="g">${btn('find', '🔎 بحث تلقائي')}${btn('ai', '🤖 ترجمة AI')}${btn('file', '📂 ملف')}${btn('clr', 'إزالة')}</div>
+  <h4>التوقيت (${S.off.toFixed(1)}s)</h4><div class="g">${btn('o:-0.5', '⏪ تقديم 0.5', 0, 1)}${btn('o:0.5', 'تأخير 0.5 ⏩', 0, 1)}${btn('o:0', 'صفر', 0, 1)}</div>
+  <h4>الخط</h4><div class="g">${btn('s:-2', 'A−', 0, 1)}${btn('s:2', 'A+', 0, 1)}${btn('vis', S.show ? 'إخفاء' : 'إظهار')}</div>
+  <h4>اللون</h4><div class="g">${['#ffffff', '#ffe066', '#7ee0ff', '#8dff9e'].map(c => btn('c:' + c, `<span style="color:${c}">●</span>`, S.color === c)).join('')}</div>
+  <h4>ترجمة آلية للعربي (مباشرة)</h4><div class="g">${btn('ar', S.ar ? 'مفعّلة ✓' : 'تفعيل', S.ar)}</div><div class="n">بتترجم السطور أثناء التشغيل عبر MyMemory (مجاني، بحد يومي). مع مفتاح AI (Groq/OpenAI) في الإعدادات الجودة أفضل ومفيش حد يومي صغير.</div>`, a => {
+  const [k, x] = [a.split(':')[0], a.slice(a.indexOf(':') + 1)];
+  if (k === 'ai') aiStart(); else if (k === 'find') autoSubs(P.live); else if (k === 'file') $('#subFile').click(); else if (k === 'clr'){ S.cues = []; hud('تمت إزالة الترجمة'); }
+  else if (k === 'o'){ S.off = x === '0' ? 0 : S.off + +x; hud('إزاحة الترجمة ' + S.off.toFixed(1) + 's'); }
+  else if (k === 's') S.size = Math.max(12, Math.min(60, S.size + +x)); else if (k === 'vis') S.show = !S.show;
+  else if (k === 'c') S.color = x; else if (k === 'ar'){ S.ar = !S.ar; hud('ترجمة آلية: ' + (S.ar ? 'ON' : 'OFF')); }
+});
+
+/* ───── تشغيل VOD: صيغ بديلة + تشخيص ───── */
+const _op4 = openPlayer;
+openPlayer = function(t, u, l){
+  P.alts = (!l && /\/(movie|series)\//.test(u)) ? [u.replace(/\.\w+$/, '.m3u8'), u.replace(/\.\w+$/, '.mp4')].filter(x => x !== u) : [];
+  _op4(t, u, l);
+};
+v.addEventListener('progress', () => { if (!P.ready) P.stallSince = Date.now(); });
+</script>
+
+<script>
+/* ═════════ v5: auto subtitles (Wyzie ← OpenSubtitles & co) + AI audio translation ═════════ */
+var CUR = {};
+settings.aiBase = settings.aiBase || 'https://api.groq.com/openai/v1';
+async function llmTr(t){
+  const g = settings.aiBase.includes('groq');
+  const r = await fetch(settings.aiBase + '/chat/completions', {method:'POST', headers:{Authorization:'Bearer ' + settings.aiKey, 'Content-Type':'application/json'},
+    body:JSON.stringify({model:g ? 'llama-3.1-8b-instant' : 'gpt-4o-mini', temperature:0, messages:[{role:'system', content:'Translate the subtitle line to Arabic. Output only the translation.'}, {role:'user', content:t}]})});
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return ((await r.json()).choices[0].message.content || '').trim();
+}
+trFetch = async function(t){
+  if (TR.has(t) || trQ.has(t) || trQ.size > 1) return; trQ.add(t);
+  try {
+    let x = '';
+    if (settings.aiKey){ try { x = await llmTr(t); } catch {} }
+    if (!x){ const r = await fetch('https://api.mymemory.translated.net/get?langpair=Autodetect|ar&q=' + encodeURIComponent(t.slice(0, 450))); const j = await r.json(); x = j.responseData && j.responseData.translatedText; if (/MYMEMORY WARNING/i.test(x || '')) x = ''; }
+    TR.set(t, x || t);
+  } catch { TR.set(t, t); } finally { trQ.delete(t); }
+};
+let subTok = 0;
+async function fetchSubs(meta, lang){
+  const id = meta.tmdb || meta.imdb; if (!id) return null;
+  const q = new URLSearchParams({id:String(id), language:lang, format:'srt'});
+  if (meta.season){ q.set('season', meta.season); q.set('episode', meta.episode); }
+  const list = await (await fetch('https://sub.wyzie.ru/search?' + q)).json();
+  for (const c of (Array.isArray(list) ? list : []).slice(0, 3)){
+    try {
+      const res = await fetch(c.url); let txt = await res.text();
+      if (txt.includes('\uFFFD')) txt = new TextDecoder('windows-1256').decode(await (await fetch(c.url)).arrayBuffer());
+      const cues = parseSubs(txt); if (cues.length > 20) return cues;
+    } catch {}
+  }
+  return null;
+}
+function subHint(){ hud(settings.aiKey ? 'لا توجد ترجمة جاهزة — اضغط 💬 ثم 🤖 ترجمة AI' : 'لا توجد ترجمة جاهزة — أضف مفتاح AI من الإعدادات للترجمة الآلية', 4500); }
+async function autoSubs(live){
+  const my = ++subTok, meta = $('#det').classList.contains('hide') ? {} : CUR;
+  if (live || !(meta.tmdb || meta.imdb)){ subHint(); return; }
+  hud('🔎 جاري البحث عن ترجمة…', 2500);
+  for (const [lang, ar] of [['ar', false], ['en', true]]){
+    try { const c = await fetchSubs(meta, lang);
+      if (my !== subTok || $('#player').classList.contains('hide')) return;
+      if (c){ S.cues = c; S.ar = ar; hud(ar ? '✓ ترجمة إنجليزية + ترجمة آلية للعربي' : '✓ ترجمة عربية جاهزة', 3000); return; } } catch {}
+  }
+  if (my === subTok) subHint();
+}
+let AI = null;
+function aiStop(){ if (!AI) return; AI.stop = true; try { AI.stream.getTracks().forEach(t => t.stop()); } catch {} AI = null; }
+function recChunk(stream, ms){
+  return new Promise(res => { const r = new MediaRecorder(stream, {mimeType:'audio/webm;codecs=opus'}), ch = [];
+    r.ondataavailable = e => ch.push(e.data); r.onstop = () => res(new Blob(ch, {type:'audio/webm'})); r.start(); setTimeout(() => r.state !== 'inactive' && r.stop(), ms); });
+}
+async function transcribeChunk(blob, t0){
+  if (blob.size < 4000) return;
+  const fd = new FormData(); fd.append('file', blob, 'a.webm'); fd.append('model', settings.aiBase.includes('groq') ? 'whisper-large-v3' : 'whisper-1'); fd.append('response_format', 'json');
+  const r = await fetch(settings.aiBase + '/audio/transcriptions', {method:'POST', headers:{Authorization:'Bearer ' + settings.aiKey}, body:fd});
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const txt = ((await r.json()).text || '').trim(); if (!txt) return;
+  const ar = AR.test(txt) ? txt : await llmTr(txt).catch(() => txt);
+  S.cues.push({s:t0, e:v.currentTime + 6, t:ar});
+}
+async function aiStart(){
+  if (!settings.aiKey){ hud('أضف مفتاح AI من الإعدادات أولاً', 3000); return; }
+  if (!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia)){ hud('التقاط صوت التبويب متاح في Chrome/Edge على الكمبيوتر فقط', 4000); return; }
+  let st; try { st = await navigator.mediaDevices.getDisplayMedia({video:true, audio:true, preferCurrentTab:true}); } catch { hud('تم إلغاء المشاركة'); return; }
+  if (!st.getAudioTracks().length){ st.getTracks().forEach(t => t.stop()); hud('اختار هذا التبويب وفعّل "مشاركة صوت التبويب"', 4500); return; }
+  st.getVideoTracks().forEach(t => t.stop()); aiStop();
+  const me = AI = {stop:false, stream:new MediaStream(st.getAudioTracks())}; S.cues = []; S.ar = false; hud('🤖 ترجمة AI شغالة (تأخير ~6-8 ثواني)', 3500);
+  while (!me.stop && !$('#player').classList.contains('hide')){
+    const t0 = v.currentTime, blob = await recChunk(me.stream, 6000); if (me.stop) break;
+    transcribeChunk(blob, t0).catch(e => hud('AI: ' + e.message, 2500));
+  }
+  aiStop();
+}
+const _op5 = openPlayer;
+openPlayer = function(t, u, l){ aiStop(); S.cues = []; S.ar = false; S.off = 0; _op5(t, u, l); if (settings.autoSub !== false) autoSubs(l); };
+(() => {
+  const row = $('#sClose').parentElement, d = document.createElement('div');
+  d.innerHTML = '<label>ترجمة AI — Base URL</label><input id="sAiBase" class="ltr" placeholder="https://api.groq.com/openai/v1"><label>مفتاح API (Groq أو OpenAI) — يتخزّن على جهازك فقط</label><input id="sAiKey" class="ltr" type="password" autocomplete="off"><label><input type="checkbox" id="sAuto" style="width:auto"> جلب الترجمة تلقائياً عند التشغيل</label>';
+  row.before(d);
+  const open = $('#btnSettings').onclick; $('#btnSettings').onclick = () => { open(); $('#sAiBase').value = settings.aiBase; $('#sAiKey').value = settings.aiKey || ''; $('#sAuto').checked = settings.autoSub !== false; };
+  const cl = $('#sClose').onclick; $('#sClose').onclick = () => { settings.aiBase = $('#sAiBase').value.trim().replace(/\/+$/, '') || 'https://api.groq.com/openai/v1'; settings.aiKey = $('#sAiKey').value.trim(); settings.autoSub = $('#sAuto').checked; cl(); };
+})();
+</script>
+
+<script>
+/* ═════════ v6: ابدأ بأقل جودة ← ارتفع تلقائياً • توفير بيانات • ثبات • ترجمة تلقائية أذكى ═════════ */
+settings.startLow = settings.startLow !== false;
+settings.autoAI = settings.autoAI !== false;
+try { if (navigator.connection && navigator.connection.saveData && LS.get('iptv_settings', {}).dataSaver === undefined) settings.dataSaver = true; } catch {}
+
+/* 1) سلّم الجودة: أقل جودة أولاً ثم يرتفع ABR بحسب السرعة الفعلية + لا يحمّل أعلى من حجم الشاشة */
+hlsConfig = function(){
+  const ds = settings.dataSaver, live = P.live;
+  return {
+    enableWorker:true, lowLatencyMode:false,
+    startLevel:0, abrEwmaDefaultEstimate:300000, abrBandWidthFactor:0.85, abrBandWidthUpFactor:0.6,
+    capLevelToPlayerSize:true, capLevelOnFPSDrop:true,
+    maxBufferLength: live ? (ds ? 6 : 15) : (ds ? 20 : 40), maxMaxBufferLength: live ? (ds ? 12 : 30) : (ds ? 40 : 90),
+    maxBufferSize: (live && ds ? 10 : 30) * 1000 * 1000, backBufferLength: live ? 10 : 30,
+    maxStarvationDelay:4, maxLoadingDelay:4, nudgeMaxRetry:6, highBufferWatchdogPeriod:2,
+    liveSyncDurationCount:3, liveMaxLatencyDurationCount:10,
+    manifestLoadingMaxRetry:4, levelLoadingMaxRetry:4, fragLoadingMaxRetry:6, manifestLoadingTimeOut:10000, fragLoadingTimeOut:15000
+  };
+};
+applyQuality = function(){
+  const h = P.hls; if (!h || !h.levels || !h.levels.length) return;
+  const i = selectLevel(h.levels, settings.quality, settings.dataSaver);
+  if (i !== -1 || h.autoLevelEnabled === false) h.currentLevel = i;   // في Auto ما نكسرش بداية أقل جودة
+  updateInfo();
+};
+
+/* 2) ثبات: خفض الجودة خطوة قبل التحويل للمشغّل الاحتياطي + إيقاف التحميل أثناء الإيقاف المؤقت + الإنترنت */
+const _fail6 = fail;
+fail = function(r){
+  const h = P.hls;
+  if (h && !P.failed && /تهنيج/.test(r) && h.levels && h.levels.length > 1 && (P.downs || 0) < 3){
+    const cur = h.currentLevel >= 0 ? h.currentLevel : Math.max(0, h.loadLevel);
+    if (cur > 0){ P.downs = (P.downs || 0) + 1; h.autoLevelCapping = cur - 1; h.nextLevel = cur - 1; P.stallSince = Date.now(); hud('⬇ خفض الجودة لمنع التقطيع', 2500); return; }
+  }
+  _fail6(r);
+};
+let pauseT = null, loadStopped = false;
+v.addEventListener('pause', () => { clearTimeout(pauseT); pauseT = setTimeout(() => { if (P.hls && v.paused){ P.hls.stopLoad(); loadStopped = true; } }, 20000); });
+v.addEventListener('play', () => { clearTimeout(pauseT); if (P.hls && loadStopped){ P.hls.startLoad(-1); loadStopped = false; if (P.live && P.hls.liveSyncPosition) v.currentTime = P.hls.liveSyncPosition; } });
+document.addEventListener('visibilitychange', () => { if (document.hidden && P.hls && v.paused){ P.hls.stopLoad(); loadStopped = true; } });
+window.addEventListener('offline', () => hud('⚠ الإنترنت انقطع… بنحاول نكمل', 3500));
+window.addEventListener('online', () => { if (P.hls){ P.hls.startLoad(-1); loadStopped = false; } hud('✓ رجع الإنترنت', 2000); });
+
+/* 3) قنوات بجودات متعددة (SD / HD / FHD / HEVC): ابدأ بأقل واحدة وارفع يدوياً من 🎞 */
+var LIVE = null;
+const QTOK = /\b(4k|uhd|fhd|hd|sd|hevc|h\.?265|1080p?|720p?|480p?|360p?)\b/gi;
+const qRank = n => { n = n.toLowerCase(); if (/360/.test(n)) return 1; if (/\bsd\b|480/.test(n)) return 2; if (/fhd|1080/.test(n)) return 4; if (/4k|uhd/.test(n)) return 5; if (/\bhd\b|720/.test(n)) return 3; return 3; };
+const baseName = n => n.replace(QTOK, ' ').replace(/[\[\]\(\)\|\-_:]+/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+const qLabel = n => (n.match(QTOK) || ['عادي']).join(' ').toUpperCase();
+function siblings(it){
+  const b = baseName(it.name); if (!b) return [it];
+  return B.items.filter(x => x.kind === 'live' && baseName(x.name) === b).sort((a, c) => qRank(a.name) - qRank(c.name) || (/hevc|265/i.test(c.name) ? 1 : 0) - (/hevc|265/i.test(a.name) ? 1 : 0));
+}
+function altQ(){
+  if (!LIVE || !P.live) return '';
+  const s = siblings7(LIVE);
+  if (s.length < 2) return '<div class="n">القناة دي بجودة واحدة فقط على السيرفر — المتصفح مش بيقدر يقلل استهلاكها.</div>';
+  return '<h4>جودات القناة (من الأقل للأعلى)</h4><div class="g">' + s.map((x, i) => btn('alt:' + i, qLabel7(x.name), x === LIVE)).join('') + '</div>';
+}
+const _oi6 = openItem;
+openItem = function(it){
+  if (it.kind === 'live' && settings.startLow !== false){
+    const s = siblings7(it);
+    if (s.length > 1 && s[0] !== it){ hud('بدء بأقل جودة: ' + qLabel7(s[0].name) + ' (ارفع من 🎞)', 3000); it = s[0]; }
+  }
+  LIVE = it.kind === 'live' ? it : null; return _oi6(it);
+};
+
+/* 4) ترجمة تلقائية أذكى: IMDb suggestion لو مفيش TMDB، ثم AI تلقائياً */
+async function guessMeta(title){
+  try {
+    let t = (title || '').replace(/\[[^\]]*\]|\([^)]*\)/g, ' '), season, episode;
+    const m = t.match(/S(\d{1,2})\s*E(\d{1,2})/i) || t.match(/(\d{1,2})x(\d{2})/i);
+    if (m){ season = +m[1]; episode = +m[2]; t = t.slice(0, m.index); }
+    t = t.replace(/\b(19|20)\d{2}\b/g, ' ').replace(QTOK, ' ').replace(/[._|\-]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (t.length < 2) return null;
+    const j = await (await fetch('https://v3.sg.media-imdb.com/suggestion/x/' + encodeURIComponent(t) + '.json')).json();
+    const h = (j.d || []).find(x => /^tt/.test(x.id)); return h ? {imdb:h.id, season, episode} : null;
+  } catch { return null; }
+}
+autoSubs = async function(live){
+  const my = ++subTok; let meta = $('#det').classList.contains('hide') ? {} : Object.assign({}, CUR);
+  const ai = () => { if (settings.aiKey && settings.autoAI !== false) aiStart(); else subHint(); };
+  if (live){ ai(); return; }
+  hud('🔎 جاري البحث عن ترجمة…', 2500);
+  if (!(meta.tmdb || meta.imdb)){ const g = await guessMeta(P.title); if (g) meta = Object.assign(g, meta.season ? {season:meta.season, episode:meta.episode} : {}); }
+  if (meta.tmdb || meta.imdb) for (const [lang, ar] of [['ar', false], ['en', true]]){
+    try { const c = await fetchSubs(meta, lang);
+      if (my !== subTok || $('#player').classList.contains('hide')) return;
+      if (c){ S.cues = c; S.ar = ar; hud(ar ? '✓ ترجمة إنجليزية + ترجمة آلية للعربي' : '✓ ترجمة عربية جاهزة', 3000); return; } } catch {}
+  }
+  if (my === subTok) ai();
+};
+const _op6 = openPlayer;
+openPlayer = function(t, u, l){ P.downs = 0; loadStopped = false; _op6(t, u, l); };
+
+/* إعدادات إضافية */
+(() => {
+  const row = $('#sClose').parentElement, d = document.createElement('div');
+  d.innerHTML = '<label><input type="checkbox" id="sLow" style="width:auto"> ابدأ دايماً بأقل جودة (قنوات SD/HD المتعددة + HLS) ثم ارتفع</label><label><input type="checkbox" id="sAI" style="width:auto"> شغّل ترجمة AI تلقائياً لو مفيش ترجمة جاهزة (محتاج مفتاح)</label>';
+  row.before(d);
+  const open = $('#btnSettings').onclick; $('#btnSettings').onclick = () => { open(); $('#sLow').checked = settings.startLow !== false; $('#sAI').checked = settings.autoAI !== false; };
+  const cl = $('#sClose').onclick; $('#sClose').onclick = () => { settings.startLow = $('#sLow').checked; settings.autoAI = $('#sAI').checked; cl(); };
+})();
+</script>
+
+<script>
+/* ═════════ v7: جودات القنوات (Vega/SD/HD…) • كاش فوري + تحديث تلقائي • الأحدث أولاً • ترجمة بدون مفتاح ═════════ */
+/* 1) تجميع نسخ القناة بذكاء: نتعلّم كلمات الجودة من القائمة نفسها (Vega, SD, HD, FHD, HEVC …) */
+let TIERS = new Set(), TIERS_SRC = null;
+const tok7 = n => n.toLowerCase().replace(/[\[\]\(\)\|\-_:]+/g, ' ').split(/\s+/).filter(Boolean);
+function learnTiers(items){
+  const stems = new Map();
+  for (const it of items){ const t = tok7(it.name); if (t.length < 2) continue; const k = t.slice(0, -1).join(' '); if (!stems.has(k)) stems.set(k, new Set()); stems.get(k).add(t[t.length - 1]); }
+  const cnt = new Map(); for (const s of stems.values()) if (s.size > 1) for (const w of s) cnt.set(w, (cnt.get(w) || 0) + 1);
+  TIERS = new Set([...cnt].filter(([, c]) => c >= 2).map(([w]) => w));
+}
+function base7(n){
+  let t = tok7(n.replace(QTOK, ' '));
+  if (t.length > 1 && TIERS.has(t[t.length - 1])) t.pop();
+  return t.join(' ');
+}
+function rank7(n){
+  if (QTOK.test(n)){ QTOK.lastIndex = 0; return qRank(n); } QTOK.lastIndex = 0;
+  return TIERS.has(tok7(n).pop()) ? 3.5 : 3;
+}
+function siblings7(it){
+  if (TIERS_SRC !== B.items){ learnTiers(B.items); TIERS_SRC = B.items; }
+  const b = base7(it.name); if (!b) return [it];
+  return B.items.filter(x => x.kind === 'live' && base7(x.name) === b).sort((a, c) => rank7(a.name) - rank7(c.name) || (/hevc|265/i.test(c.name) ? 1 : 0) - (/hevc|265/i.test(a.name) ? 1 : 0));
+}
+function qLabel7(n){
+  const m = n.match(QTOK); QTOK.lastIndex = 0; if (m) return m.join(' ').toUpperCase();
+  const l = tok7(n).pop(); return TIERS.has(l) ? l.toUpperCase() : 'عادي';
+}
+
+/* 2) كاش IndexedDB: فتح فوري + تحديث في الخلفية + إشعار لما السيرفر يضيف جديد */
+const IDB = (() => {
+  let db; const open = () => db || (db = new Promise((res, rej) => { const r = indexedDB.open('iptv_cache', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
+  return {
+    async get(k){ try { const d = await open(); return await new Promise(res => { const q = d.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(undefined); }); } catch { return undefined; } },
+    async set(k, v){ try { const d = await open(); d.transaction('kv', 'readwrite').objectStore('kv').put(v, k); } catch {} }
+  };
+})();
+const sig7 = d => { const l = list(d); return l.length + '|' + JSON.stringify(l[0] || '') + '|' + JSON.stringify(l[l.length - 1] || ''); };
+let chT = null;
+function onServerChanged(){ clearTimeout(chT); chT = setTimeout(() => { hud('🔄 السيرفر ضاف محتوى جديد — اتحدّثت القائمة', 3000); reloadLevel(); }, 800); }
+async function reloadLevel(){
+  if ($('#browser').classList.contains('hide') || !client) return;
+  try {
+    if (B2.lvl === 'folders'){ B2.cats = await loadCats(B2.kind); draw(); }
+    else if (B2.lvl === 'items'){ let kind = B2.kind, cat = B2.cat; if (kind === 'cartoons') [kind, cat] = cat.split('|'); B.items = sortNew(await client.items(kind, cat), kind); draw(); }
+  } catch {}
+}
+const _xapi = XtreamClient.prototype.api;
+XtreamClient.prototype.api = async function(action, extra = {}){
+  if (!action || /info$/.test(action)) return _xapi.call(this, action, extra);
+  const key = this.base + '|' + this.p.username + '|' + action + '|' + JSON.stringify(extra);
+  const hit = await IDB.get(key);
+  const fresh = _xapi.call(this, action, extra).then(async d => { await IDB.set(key, {d, t:Date.now()}); if (hit && sig7(d) !== sig7(hit.d)) onServerChanged(); return d; });
+  if (hit){ fresh.catch(() => {}); return hit.d; }
+  return fresh;
+};
+setInterval(() => { if (client && !$('#browser').classList.contains('hide') && $('#player').classList.contains('hide') && !document.hidden) reloadLevel(); }, 10 * 60 * 1000);
+const _ob7 = openBrowser;
+openBrowser = function(){ _ob7(); try { ['live', 'movie', 'series'].forEach(k => client.categories(k).catch(() => {})); } catch {} };
+
+/* 3) الأحدث أولاً + 🆕 + فولدر "الأحدث" */
+function sortNew(a, kind){
+  if (settings.newest === false || !a.some(i => i.added)) return a;
+  if (kind === 'live'){ const n = a.filter(isNew), o = a.filter(i => !isNew(i)); return n.concat(o); }
+  return a.slice().sort((x, y) => (y.added || 0) - (x.added || 0));
+}
+const isNew = it => !!it.added && Date.now() / 1000 - it.added < 7 * 86400;
+const _xitems = XtreamClient.prototype.items;
+XtreamClient.prototype.items = async function(kind, cat){
+  if (cat === '__new'){ const all = await _xitems.call(this, kind, undefined); return all.filter(i => i.added).sort((a, b) => b.added - a.added).slice(0, 150); }
+  return _xitems.call(this, kind, cat);
+};
+const _lc7 = loadCats;
+loadCats = async function(k){
+  const c = await _lc7(k);
+  return (client instanceof XtreamClient && (k === 'movie' || k === 'series')) ? [{id:'__new', name:'🆕 الأحدث (آخر ما اتضاف)'}, ...c] : c;
+};
+
+/* 4) ترجمة بدون مفتاح: Chrome Translator (محلي) ← Google gtx ← MyMemory */
+let TRN = null;
+async function tr1(t){
+  try {
+    if ('Translator' in self && /^[\x00-\x7F\s]+$/.test(t)){ if (!TRN) TRN = await Translator.create({sourceLanguage:'en', targetLanguage:'ar'}); const x = await TRN.translate(t); if (x) return x; }
+  } catch {}
+  try { const j = await (await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=ar&dt=t&q=' + encodeURIComponent(t))).json(); const x = j[0].map(p => p[0]).join(''); if (x) return x; } catch {}
+  try { const j = await (await fetch('https://api.mymemory.translated.net/get?langpair=Autodetect|ar&q=' + encodeURIComponent(t.slice(0, 450)))).json(); const x = j.responseData && j.responseData.translatedText; if (x && !/MYMEMORY WARNING/i.test(x)) return x; } catch {}
+  return null;
+}
+trFetch = async function(t){
+  if (TR.has(t) || trQ.has(t) || trQ.size > 2) return; trQ.add(t);
+  try { let x = null; if (settings.aiKey){ try { x = await llmTr(t); } catch {} } if (!x) x = await tr1(t); TR.set(t, x || t); } finally { trQ.delete(t); }
+};
+translateAr = async function(t){ if (!t || AR.test(t)) return t; return (await tr1(t.slice(0, 1800))) || t; };
+const _op7 = openPlayer;
+openPlayer = function(t, u, l){ P.lastErr = ''; _op7(t, u, l); };
+</script>
+
+<style>*:focus{outline:3px solid #ffc857!important;outline-offset:-2px}</style>
+<script>
+(function(){
+  const mk = () => document.querySelectorAll('.item,.tile,.chips button').forEach(e => { if (!e.hasAttribute('tabindex')) e.tabIndex = 0; });
+  new MutationObserver(mk).observe(document.body, {childList:true, subtree:true}); mk();
+  if (innerWidth > 1000) document.documentElement.style.setProperty('--pw', '190px');
+  document.addEventListener('keydown', e => {
+    const t = e.target, cl = t && t.classList;
+    if (e.key === 'Enter' && cl && (cl.contains('item') || cl.contains('tile'))){ t.click(); e.preventDefault(); return; }
+    if (e.key === 'Enter' && !$('#player').classList.contains('hide') && (t === document.body || t.tagName === 'VIDEO')){ togglePlay(); e.preventDefault(); }
+  }, true);
+  window.__back = function(){
+    const ids = ['det', 'dl', 'insp', 'epModal', 'settings'];
+    const open = ids.some(id => !$('#' + id).classList.contains('hide')) || !$('#player').classList.contains('hide');
+    if (!open && !$('#login').classList.contains('hide')) return false;
+    goBack(); return true;
+  };
+  if (window.Android){
+    dlStart = function(name, url){ Android.download(url, name); };
+    const b = document.createElement('button'); b.textContent = 'فتح في مشغل خارجي (VLC/MX)'; b.onclick = () => Android.openExternal(P.url); $('#perrRetry').after(b);
+  }
+})();
+</script>
+</body>
+</html>

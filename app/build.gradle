@@ -1,0 +1,19 @@
+plugins { id 'com.android.application' }
+def vc = (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
+android {
+    namespace 'com.ahmed.freeiptv'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.ahmed.freeiptv'
+        minSdk 21          // Android 5.0+ (أقل إصدار فيه WebView قابل للتحديث)
+        targetSdk 34
+        versionCode vc
+        versionName "5.${vc}"
+    }
+    signingConfigs { release { storeFile file('release.jks'); storePassword 'freeiptv123'; keyAlias 'freeiptv'; keyPassword 'freeiptv123' } }
+    buildTypes { release { signingConfig signingConfigs.release; minifyEnabled false } }
+    buildFeatures { buildConfig true }
+    lint { abortOnError false }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
+}
+dependencies { implementation 'androidx.core:core:1.12.0' }

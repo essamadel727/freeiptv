@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Free IPTV</string>
+    <!-- عدّل السطر ده: اسم-حسابك-على-GitHub/اسم-المستودع -->
+    <string name="update_repo">OWNER/REPO</string>
+</resources>
